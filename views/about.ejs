@@ -1,0 +1,115 @@
+<%- include('partials/header', { currentPage: 'about' }) %>
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <h1>About Barangay San Antonio</h1>
+        <div class="breadcrumb">
+            <a href="/">Home</a> <i class="fas fa-chevron-right"></i> <span>About Us</span>
+        </div>
+    </div>
+</section>
+
+<!-- About Content -->
+<section class="about-section">
+    <div class="container">
+        <div class="about-grid">
+            <div class="about-text">
+                <h2>Our History</h2>
+                <p><%= (websiteContent && websiteContent.aboutHistory) || 'Barangay San Antonio was officially established in 1950 and has grown into a vibrant and progressive community.' %></p>
+                <p>Throughout the years, our barangay has been at the forefront of community development, implementing innovative programs in health, education, and livelihood.</p>
+                
+                <h2>Mission</h2>
+                <p><%= (websiteContent && websiteContent.aboutMission) || 'To deliver efficient and transparent public service, promote sustainable development, and foster a peaceful community.' %></p>
+                
+                <h2>Vision</h2>
+                <p><%= (websiteContent && websiteContent.aboutVision) || 'A model barangay known for good governance and sustainable development.' %></p>
+            </div>
+            <div class="about-stats">
+                <div class="stat-card">
+                    <i class="fas fa-users"></i>
+                    <h3>15,000+</h3>
+                    <p>Residents</p>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-home"></i>
+                    <h3>3,500+</h3>
+                    <p>Households</p>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-calendar-alt"></i>
+                    <h3><%= (typeof yearsOfService !== 'undefined' ? yearsOfService : (new Date().getFullYear() - 1950)) %>+</h3>
+                    <p>Years of Service</p>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-trophy"></i>
+                    <h3>15+</h3>
+                    <p>Awards</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Officials Section -->
+<section class="officials-section">
+    <div class="container">
+        <div class="section-header">
+            <h2>Our Barangay Officials</h2>
+            <p>Meet the dedicated leaders serving our community</p>
+        </div>
+        
+        <div class="officials-grid">
+            <% if (officials && officials.length > 0) { %>
+                <% officials.sort((a, b) => a.order - b.order).forEach(official => { %>
+                    <div class="official-card">
+                        <div class="official-image">
+                            <img src="/uploads/<%= official.photo || 'default-official.jpg' %>" alt="<%= official.name %>">
+                        </div>
+                        <h3><%= official.name %></h3>
+                        <p class="position"><%= official.position %></p>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="no-data">
+                    <i class="fas fa-users"></i>
+                    <p>Officials information coming soon.</p>
+                </div>
+            <% } %>
+        </div>
+    </div>
+</section>
+
+<!-- Core Values -->
+<section class="values-section">
+    <div class="container">
+        <div class="section-header">
+            <h2>Our Core Values</h2>
+            <p>The principles that guide our service</p>
+        </div>
+        <div class="values-grid">
+            <div class="value-card">
+                <i class="fas fa-heart"></i>
+                <h3>Integrity</h3>
+                <p>We uphold the highest standards of honesty and ethical behavior in all our transactions.</p>
+            </div>
+            <div class="value-card">
+                <i class="fas fa-handshake"></i>
+                <h3>Transparency</h3>
+                <p>We ensure open communication and clear processes for all stakeholders.</p>
+            </div>
+            <div class="value-card">
+                <i class="fas fa-balance-scale"></i>
+                <h3>Fairness</h3>
+                <p>We treat every resident equally and provide unbiased service to all.</p>
+            </div>
+            <div class="value-card">
+                <i class="fas fa-leaf"></i>
+                <h3>Sustainability</h3>
+                <p>We promote programs that ensure long-term community development.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,26 @@
+{
+  "statuses": [
+    "draft",
+    "pending",
+    "returned",
+    "approved",
+    "rejected",
+    "completed",
+    "archived",
+    "cancelled"
+  ],
+  "reconciliationStatuses": [
+    "unreconciled",
+    "reconciled"
+  ],
+  "referencePrefixes": {
+    "collections": "COL",
+    "disbursements": "DIS",
+    "budgets": "BUD"
+  },
+  "emptyState": {
+    "collections": "No collection entries yet. Record your first payment collection.",
+    "disbursements": "No disbursements yet. Add a disbursement request or payment record.",
+    "budgets": "No budget allocations yet. Create your first budget line."
+  }
+}

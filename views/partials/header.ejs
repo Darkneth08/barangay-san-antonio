@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title><%= typeof title !== 'undefined' ? title : 'Barangay San Antonio - Official Website' %></title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="shortcut icon" href="/images/logo.jpg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        /* Force logo circle styles (to override any conflicts) */
+        .nav-brand .logo {
+            display: flex !important;
+            align-items: center !important;
+            gap: 15px !important;
+            text-decoration: none !important;
+        }
+
+        .logo-circle {
+            width: 50px !important;
+            height: 50px !important;
+            border-radius: 50% !important;
+            background: white !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2) !important;
+            overflow: hidden !important;
+            border: 2px solid #e67e22 !important; /* Orange border */
+            transition: all 0.3s ease !important;
+        }
+
+        .logo-circle:hover {
+            transform: rotate(5deg) scale(1.05) !important;
+            border-color: #2c3e50 !important; /* Dark blue on hover */
+            box-shadow: 0 5px 15px rgba(230,126,34,0.3) !important;
+        }
+
+        .logo-img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+            display: block !important;
+        }
+
+        .logo-text {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+
+        .logo-text h1 {
+            font-size: 1.3rem !important;
+            margin: 0 !important;
+            color: white !important;
+            line-height: 1.2 !important;
+            font-weight: 600 !important;
+        }
+
+        .logo-text span {
+            font-size: 0.8rem !important;
+            color: rgba(255,255,255,0.9) !important;
+        }
+
+        /* Responsive Logo */
+        @media (max-width: 768px) {
+            .nav-brand .logo {
+                gap: 10px !important;
+            }
+            
+            .logo-circle {
+                width: 40px !important;
+                height: 40px !important;
+            }
+            
+            .logo-text h1 {
+                font-size: 1rem !important;
+            }
+            
+            .logo-text span {
+                font-size: 0.7rem !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo-circle {
+                width: 35px !important;
+                height: 35px !important;
+            }
+            
+            .logo-text h1 {
+                font-size: 0.9rem !important;
+            }
+            
+            .logo-text span {
+                font-size: 0.65rem !important;
+            }
+        }
+
+        /* Ensure header background is visible */
+        header {
+            background: linear-gradient(135deg, #2c3e50, #e67e22) !important;
+            padding: 15px 0 !important;
+            position: sticky !important;
+            top: 0 !important;
+            z-index: 1000 !important;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1) !important;
+        }
+
+        .navbar {
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            flex-wrap: wrap !important;
+        }
+
+        .nav-menu {
+            display: flex !important;
+            list-style: none !important;
+            gap: 5px !important;
+            align-items: center !important;
+        }
+
+        .nav-menu a {
+            color: white !important;
+            text-decoration: none !important;
+            padding: 8px 15px !important;
+            border-radius: 50px !important;
+            transition: all 0.3s !important;
+            font-weight: 500 !important;
+            position: relative !important;
+            border: 1px solid transparent !important;
+        }
+
+        .nav-menu a:hover {
+            background: rgba(255,255,255,0.14) !important;
+            color: #fff8eb !important;
+            border-color: rgba(255,255,255,0.22) !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 10px 22px rgba(18,31,45,0.18) !important;
+        }
+
+        .nav-menu a.active {
+            background: linear-gradient(135deg, #f39c12, #e67e22) !important;
+            color: white !important;
+            border-color: rgba(255,255,255,0.25) !important;
+            box-shadow: 0 12px 24px rgba(230,126,34,0.28) !important;
+        }
+
+        .nav-menu a.active::after {
+            content: '' !important;
+            position: absolute !important;
+            left: 50% !important;
+            bottom: 6px !important;
+            transform: translateX(-50%) !important;
+            width: 18px !important;
+            height: 3px !important;
+            border-radius: 999px !important;
+            background: rgba(255,255,255,0.92) !important;
+        }
+
+        .btn-login {
+            background: #e67e22 !important;
+            color: white !important;
+            padding: 8px 20px !important;
+        }
+
+        .nav-toggle {
+            display: none !important;
+            background: none !important;
+            border: none !important;
+            color: white !important;
+            font-size: 1.8rem !important;
+            cursor: pointer !important;
+        }
+
+        @media (max-width: 768px) {
+            .nav-toggle {
+                display: block !important;
+            }
+            
+            .nav-menu {
+                display: none !important;
+                width: 100% !important;
+                flex-direction: column !important;
+                background: rgba(44,62,80,0.95) !important;
+                padding: 20px !important;
+                border-radius: 10px !important;
+                margin-top: 10px !important;
+            }
+            
+            .nav-menu.show {
+                display: flex !important;
+            }
+            
+            .nav-menu li {
+                width: 100% !important;
+            }
+            
+            .nav-menu a {
+                width: 100% !important;
+                text-align: center !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <div class="nav-brand">
+                    <a href="/" class="logo">
+                        <!-- Logo inside circle with orange border -->
+                        <div class="logo-circle">
+                            <img src="/images/logo.jpg" alt="Barangay San Antonio Logo" class="logo-img" onerror="this.src='https://via.placeholder.com/50/2c3e50/ffffff?text=BSA'">
+                        </div>
+                        <div class="logo-text">
+                            <h1>Barangay San Antonio</h1>
+                            <span>Official Website</span>
+                        </div>
+                    </a>
+                </div>
+                
+                <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <ul class="nav-menu" id="navMenu">
+                    <li><a href="/" class="<%= typeof currentPage !== 'undefined' && currentPage === 'home' ? 'active' : '' %>">Home</a></li>
+                    <li><a href="/about" class="<%= typeof currentPage !== 'undefined' && currentPage === 'about' ? 'active' : '' %>">About</a></li>
+                    <li><a href="/news" class="<%= typeof currentPage !== 'undefined' && currentPage === 'news' ? 'active' : '' %>">News</a></li>
+                    <li><a href="/services" class="<%= typeof currentPage !== 'undefined' && currentPage === 'services' ? 'active' : '' %>">Services</a></li>
+                    <li><a href="/contact" class="<%= typeof currentPage !== 'undefined' && currentPage === 'contact' ? 'active' : '' %>">Contact</a></li>
+                    <% if (typeof user !== 'undefined' && user) { %>
+                        <% const adminPanelRoles = ['admin', 'treasurer', 'assistant-treasurer', 'secretary', 'assistant-secretary']; %>
+                        <% const roleLabelMap = { admin: 'Admin', treasurer: 'Treasurer', 'assistant-treasurer': 'Assistant Treasurer', secretary: 'Secretary', 'assistant-secretary': 'Assistant Secretary' }; %>
+                        <% if (user.role === 'super-admin') { %>
+                            <li><a href="/admin/super/dashboard">Super Admin</a></li>
+                        <% } else if (adminPanelRoles.includes(user.role)) { %>
+                            <li><a href="/admin/dashboard"><%= roleLabelMap[user.role] || 'Admin' %></a></li>
+                        <% } else if (user.role === 'user') { %>
+                            <li><a href="/user/dashboard">Dashboard</a></li>
+                        <% } %>
+                        <li><a href="/admin/logout" class="logout-link">Logout</a></li>
+                    <% } else { %>
+                        <li><a href="/admin/login" class="btn-login">Login</a></li>
+                    <% } %>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main>
+

@@ -1,0 +1,102 @@
+<%- include('partials/header', { currentPage: 'news', user: user }) %>
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <h1>News & Announcements</h1>
+        <div class="breadcrumb">
+            <a href="/">Home</a> <i class="fas fa-chevron-right"></i> <span>News</span>
+        </div>
+    </div>
+</section>
+
+<!-- News Section -->
+<section class="news-section modern-news-page">
+    <div class="container">
+        <div class="news-grid">
+            <% if (announcements && announcements.length > 0) { %>
+                <% announcements.forEach(ann => { %>
+                    <% const annCategory = String(ann.category || 'general').toLowerCase(); %>
+                    <% const annCategoryLabel = annCategory === 'event' ? 'Event' : annCategory === 'emergency' ? 'Emergency' : annCategory === 'notice' ? 'Public Notice' : 'Community Update'; %>
+                    <article class="news-card fade-in">
+                        <% if (ann.image) { %>
+                            <div class="news-image">
+                                <img src="/uploads/<%= ann.image %>" alt="<%= ann.title %>" loading="lazy" onerror="this.onerror=null;this.src='/images/logo.jpg';">
+                            </div>
+                        <% } %>
+                        <div class="news-content">
+                            <div class="news-meta">
+                                <span class="news-category-chip <%= annCategory %>"><%= annCategoryLabel %></span>
+                                <span class="news-date">
+                                    <i class="far fa-calendar-alt"></i> <%= new Date(ann.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+                                </span>
+                            </div>
+                            <h3><a href="/news/<%= ann._id %>"><%= ann.title %></a></h3>
+                            <p class="news-excerpt"><%= String(ann.content || '').substring(0, 230) %><%= String(ann.content || '').length > 230 ? '...' : '' %></p>
+                            <a href="/news/<%= ann._id %>" class="read-more">Read Full Article <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </article>
+                <% }) %>
+            <% } else { %>
+                <div class="no-data">
+                    <i class="fas fa-newspaper"></i>
+                    <p>No announcements yet. Check back soon for updates!</p>
+                </div>
+            <% } %>
+        </div>
+
+        <% if (totalPages && totalPages > 1) { %>
+            <nav class="news-pagination" aria-label="News pagination">
+                <% if (hasPrevPage) { %>
+                    <a href="/news?page=<%= prevPage %>" class="page-btn">Previous</a>
+                <% } else { %>
+                    <span class="page-btn disabled">Previous</span>
+                <% } %>
+                <span class="page-info">Page <%= currentPage %> of <%= totalPages %></span>
+                <% if (hasNextPage) { %>
+                    <a href="/news?page=<%= nextPage %>" class="page-btn">Next</a>
+                <% } else { %>
+                    <span class="page-btn disabled">Next</span>
+                <% } %>
+            </nav>
+        <% } %>
+    </div>
+</section>
+
+<style>
+.modern-news-page{padding:56px 0 72px;background:linear-gradient(180deg,#f5f8fc,#edf3fb)}
+.modern-news-page > .container{max-width:1280px}
+.modern-news-page .news-grid{margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.modern-news-page .news-card{border:1px solid #d8e2ef;border-radius:16px;box-shadow:0 10px 22px rgba(26,43,63,.08)}
+.modern-news-page .news-image{height:auto;aspect-ratio:16/9;background:#eaf0f7}
+.modern-news-page .news-image img{width:100%;height:100%;object-fit:cover;display:block}
+.modern-news-page .news-content{padding:20px}
+.modern-news-page .news-date{font-size:1rem;color:#53657a}
+.modern-news-page .news-content h3{font-size:1.45rem;line-height:1.35;margin-bottom:12px}
+.modern-news-page .news-content h3 a{color:#1f3349}
+.modern-news-page .news-excerpt{font-size:1.06rem;line-height:1.75;color:#4d5f73;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.modern-news-page .read-more{font-size:1rem;font-weight:700}
+.news-pagination{margin-top:28px;display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.page-btn{background:#fff;border:1px solid #d1dceb;color:#29425d;padding:10px 16px;border-radius:999px;font-weight:700;text-decoration:none}
+.page-btn.disabled{opacity:.5;pointer-events:none}
+.page-info{font-weight:700;color:#465b72}
+@media (max-width:1024px){
+  .modern-news-page .news-grid{grid-template-columns:1fr 1fr;gap:18px}
+  .modern-news-page .news-content h3{font-size:1.3rem}
+}
+@media (max-width:768px){
+  .modern-news-page{padding:40px 0 56px}
+  .modern-news-page .news-grid{grid-template-columns:1fr;gap:16px}
+  .modern-news-page .news-content{padding:16px}
+  .modern-news-page .news-date{font-size:.95rem}
+  .modern-news-page .news-content h3{font-size:1.2rem}
+  .modern-news-page .news-excerpt{font-size:1rem;line-height:1.7;-webkit-line-clamp:5}
+}
+@media (max-width:480px){
+  .modern-news-page .news-image{aspect-ratio:4/3}
+  .modern-news-page .news-content h3{font-size:1.1rem}
+  .modern-news-page .read-more{font-size:.95rem}
+}
+</style>
+
+<%- include('partials/footer') %>

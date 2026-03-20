@@ -1,0 +1,226 @@
+<%- include('../partials/admin-header', { currentPage: 'super-modules', user: user }) %>
+
+<section class="super-modules-page">
+  <div class="container">
+    <div class="modules-hero">
+      <div>
+        <span class="hero-kicker">All Modules</span>
+        <h1>Complete Super Admin workspace</h1>
+        <p>Use this page when you need the full module catalog. The main dashboard now stays focused on supervision, alerts, and recent activity.</p>
+      </div>
+      <div class="hero-summary">
+        <div class="summary-pill"><i class="fas fa-users"></i> <strong><%= summary.totalUsers %></strong> accounts</div>
+        <div class="summary-pill"><i class="fas fa-envelope-open-text"></i> <strong><%= summary.totalMessages %></strong> messages</div>
+        <div class="summary-pill"><i class="fas fa-calendar-check"></i> <strong><%= summary.pendingBookings %></strong> pending bookings</div>
+        <div class="summary-pill"><i class="fas fa-clipboard-list"></i> <strong><%= summary.auditLogs %></strong> audit logs</div>
+      </div>
+    </div>
+
+    <% moduleSections.forEach((section) => { %>
+      <section class="module-section">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker"><%= section.title %></span>
+            <h2><%= section.title %></h2>
+            <p><%= section.subtitle %></p>
+          </div>
+        </div>
+
+        <div class="modules-grid">
+          <% section.items.forEach((item) => { %>
+            <a href="<%= item.href %>" class="module-card tone-<%= item.tone %>">
+              <span class="module-icon"><i class="fas <%= item.icon %>"></i></span>
+              <div class="module-copy">
+                <strong><%= item.title %></strong>
+                <p><%= item.description %></p>
+              </div>
+              <span class="module-metric"><%= item.metric %></span>
+            </a>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+  </div>
+</section>
+
+<style>
+.super-modules-page {
+  min-height: 100vh;
+  padding: 18px 0 40px;
+  background:
+    radial-gradient(circle at top left, rgba(227, 241, 255, 0.9), transparent 32%),
+    radial-gradient(circle at top right, rgba(255, 227, 206, 0.78), transparent 30%),
+    linear-gradient(135deg, #eef5fb, #f9f6ef);
+}
+
+.modules-hero,
+.module-card {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 32px rgba(18, 36, 53, 0.10);
+  backdrop-filter: blur(12px);
+}
+
+.modules-hero {
+  border-radius: 22px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.hero-kicker,
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 49, 73, 0.08);
+  color: #345371;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.modules-hero h1,
+.section-head h2 {
+  margin: 12px 0 10px;
+  color: #12293e;
+  line-height: 1.12;
+}
+
+.modules-hero h1 {
+  font-size: clamp(1.8rem, 2.6vw, 2.45rem);
+}
+
+.modules-hero p,
+.section-head p,
+.module-copy p {
+  margin: 0;
+  color: #48627a;
+  line-height: 1.55;
+  font-size: 0.93rem;
+}
+
+.hero-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.summary-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 16px;
+  padding: 13px 15px;
+  background: linear-gradient(135deg, #17344e, #2b5678);
+  color: #edf6ff;
+}
+
+.summary-pill i,
+.summary-pill strong {
+  color: #ffd388;
+}
+
+.module-section {
+  margin-bottom: 18px;
+}
+
+.section-head {
+  margin-bottom: 12px;
+}
+
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.module-card {
+  border-radius: 18px;
+  padding: 14px;
+  text-decoration: none;
+  color: #12293e;
+  display: grid;
+  gap: 12px;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.module-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 36px rgba(18, 36, 53, 0.16);
+  border-color: rgba(230, 126, 34, 0.34);
+}
+
+.module-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.tone-blue .module-icon { background: linear-gradient(135deg, #2d8fe3, #1a669f); }
+.tone-green .module-icon { background: linear-gradient(135deg, #28a768, #1c7b4c); }
+.tone-orange .module-icon { background: linear-gradient(135deg, #f3a329, #d97812); }
+.tone-teal .module-icon { background: linear-gradient(135deg, #11b3aa, #0e7a74); }
+.tone-indigo .module-icon { background: linear-gradient(135deg, #656ef1, #4952bf); }
+.tone-slate .module-icon { background: linear-gradient(135deg, #495d70, #273848); }
+.tone-purple .module-icon { background: linear-gradient(135deg, #8b5fd4, #6235b0); }
+.tone-red .module-icon { background: linear-gradient(135deg, #e45b4c, #b83d30); }
+.tone-gold .module-icon { background: linear-gradient(135deg, #e7aa2f, #bd7b10); }
+
+.module-copy strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+
+.module-metric {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(18, 41, 62, 0.08);
+  color: #25435f;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+@media (max-width: 1180px) {
+  .modules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .modules-hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .super-modules-page {
+    padding: 16px 0 32px;
+  }
+
+  .modules-hero,
+  .module-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .modules-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+
+<%- include('../partials/admin-footer') %>

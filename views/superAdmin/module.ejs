@@ -1,0 +1,1689 @@
+<%- include('../partials/admin-header', { currentPage: 'super-modules', user: user, headerTitle: title }) %>
+
+<section class="super-module-page">
+  <div class="container layout">
+    <aside class="sidebar">
+      <h3>Super Admin</h3>
+      <a href="/admin/super/dashboard">Dashboard</a>
+      <a href="/admin/super/users">User Management</a>
+      <a href="/admin/super/roles">Roles & Permissions</a>
+      <a href="/admin/super/audit">Audit Trail</a>
+      <a href="/admin/super/backups">Backup Manager</a>
+      <a href="/admin/super/security">Security</a>
+      <a href="/admin/super/maintenance">Maintenance</a>
+      <a href="/admin/super/content">Content</a>
+      <a href="/admin/super/home-content">Home Editor</a>
+      <a href="/admin/super/website-content">Website Content</a>
+      <a href="/admin/super/bookings">Booking System</a>
+      <a href="/admin/super/drivers">Driver Manager</a>
+      <a href="/admin/super/office-operations">Office Operations</a>
+      <a href="/admin/super/whereabouts">Whereabouts Tracker</a>
+      <a href="/admin/super/document-requests">Document Requests</a>
+      <a href="/admin/super/emergency-alerts">Emergency Alerts</a>
+      <a href="/admin/super/events-calendar">Events Calendar</a>
+      <a href="/admin/super/notification-center">Notification Center</a>
+      <a href="/admin/super/digital-resident-id">Digital Resident ID</a>
+      <a href="/admin/super/barangay-assistant">Barangay Assistant</a>
+      <a href="/admin/super/community-polls">Community Polls</a>
+      <a href="/admin/super/smart-reports">Smart Reports</a>
+      <a href="/admin/super/analytics">Analytics</a>
+      <a href="/admin/super/email-templates">Email Templates</a>
+      <a href="/admin/super/api-keys">API Keys</a>
+      <a href="/admin/super/logs">Logs Viewer</a>
+      <a href="/admin/super/database">Database</a>
+      <a href="/admin/super/cron-jobs">Cron Jobs</a>
+      <a href="/admin/super/files">File Manager</a>
+      <a href="/admin/super/theme">Theme</a>
+    </aside>
+
+    <main class="content">
+      <h1><%= title %></h1>
+
+      <% if (typeof success !== 'undefined' && success) { %>
+        <div class="alert success"><%= success %></div>
+      <% } %>
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert error"><%= error %></div>
+      <% } %>
+
+      <% if (moduleKey === 'roles') { %>
+        <form action="/admin/super/roles" method="POST" class="card">
+          <h3>Role Permissions (comma-separated)</h3>
+          <label>Super Admin Permissions</label>
+          <textarea name="superAdminPermissions" rows="4"><%= (data.permissions['super-admin'] || []).join(', ') %></textarea>
+          <label>Admin Permissions</label>
+          <textarea name="adminPermissions" rows="4"><%= (data.permissions.admin || []).join(', ') %></textarea>
+          <label>Treasurer Permissions</label>
+          <textarea name="treasurerPermissions" rows="4"><%= (data.permissions.treasurer || []).join(', ') %></textarea>
+          <label>Assistant Treasurer Permissions</label>
+          <textarea name="assistantTreasurerPermissions" rows="4"><%= (data.permissions['assistant-treasurer'] || []).join(', ') %></textarea>
+          <label>Secretary Permissions</label>
+          <textarea name="secretaryPermissions" rows="4"><%= (data.permissions.secretary || []).join(', ') %></textarea>
+          <label>Assistant Secretary Permissions</label>
+          <textarea name="assistantSecretaryPermissions" rows="4"><%= (data.permissions['assistant-secretary'] || []).join(', ') %></textarea>
+          <label>User Permissions</label>
+          <textarea name="userPermissions" rows="4"><%= (data.permissions.user || []).join(', ') %></textarea>
+          <button class="btn btn-primary" type="submit">Save Permissions</button>
+        </form>
+      <% } %>
+
+      <% if (moduleKey === 'audit') { %>
+        <form class="filters" method="GET" action="/admin/super/audit">
+          <select name="module">
+            <option value="all" <%= data.filter.module === 'all' ? 'selected' : '' %>>All Modules</option>
+            <option value="users" <%= data.filter.module === 'users' ? 'selected' : '' %>>Users</option>
+            <option value="settings" <%= data.filter.module === 'settings' ? 'selected' : '' %>>Settings</option>
+            <option value="security" <%= data.filter.module === 'security' ? 'selected' : '' %>>Security</option>
+            <option value="roles" <%= data.filter.module === 'roles' ? 'selected' : '' %>>Roles</option>
+            <option value="backups" <%= data.filter.module === 'backups' ? 'selected' : '' %>>Backups</option>
+            <option value="theme" <%= data.filter.module === 'theme' ? 'selected' : '' %>>Theme</option>
+          </select>
+          <select name="status">
+            <option value="all" <%= data.filter.status === 'all' ? 'selected' : '' %>>All Status</option>
+            <option value="success" <%= data.filter.status === 'success' ? 'selected' : '' %>>Success</option>
+            <option value="failed" <%= data.filter.status === 'failed' ? 'selected' : '' %>>Failed</option>
+          </select>
+          <input type="text" name="search" value="<%= data.filter.search %>" placeholder="Search actor/action">
+          <button class="btn btn-secondary" type="submit">Filter</button>
+        </form>
+
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>Time</th><th>Actor</th><th>Module</th><th>Action</th><th>Status</th><th>IP</th></tr></thead>
+            <tbody>
+              <% if (!data.logs || data.logs.length === 0) { %>
+                <tr><td colspan="6" class="empty">No logs found.</td></tr>
+              <% } %>
+              <% (data.logs || []).forEach(log => { %>
+                <tr>
+                  <td><%= new Date(log.createdAt).toLocaleString() %></td>
+                  <td><%= log.actorName || 'system' %></td>
+                  <td><%= log.module %></td>
+                  <td><%= log.action %></td>
+                  <td><span class="badge <%= log.status === 'failed' ? 'bad' : 'ok' %>"><%= log.status %></span></td>
+                  <td><%= log.ipAddress || 'N/A' %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <div class="pager">
+            <% if (data.pagination && data.pagination.hasPrev) { %>
+              <a class="btn btn-light" href="/admin/super/audit?page=<%= data.pagination.page - 1 %>&module=<%= data.filter.module %>&status=<%= data.filter.status %>&search=<%= data.filter.search %>">Prev</a>
+            <% } %>
+            <span>Page <%= data.pagination ? data.pagination.page : 1 %> / <%= data.pagination ? data.pagination.totalPages : 1 %></span>
+            <% if (data.pagination && data.pagination.hasNext) { %>
+              <a class="btn btn-light" href="/admin/super/audit?page=<%= data.pagination.page + 1 %>&module=<%= data.filter.module %>&status=<%= data.filter.status %>&search=<%= data.filter.search %>">Next</a>
+            <% } %>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'backups') { %>
+        <form action="/admin/super/backups/create" method="POST" class="card inline-form">
+          <select name="backupType">
+            <option value="full">Full Backup</option>
+            <option value="users">Users Only</option>
+            <option value="content">Content Only</option>
+          </select>
+          <button class="btn btn-primary" type="submit">Create Backup</button>
+        </form>
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>File</th><th>Type</th><th>Size</th><th>Created</th><th>By</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <% if (!data.backups || data.backups.length === 0) { %>
+                <tr><td colspan="7" class="empty">No backup history yet.</td></tr>
+              <% } %>
+              <% (data.backups || []).forEach(b => { %>
+                <tr>
+                  <td><%= b.fileName %></td><td><%= b.type %></td><td><%= b.size %></td>
+                  <td><%= new Date(b.createdAt).toLocaleString() %></td><td><%= b.createdBy %></td><td><%= b.status %></td>
+                  <td>
+                    <form action="/admin/super/backups/delete/<%= b.id %>" method="POST" onsubmit="return confirm('Delete backup record?')">
+                      <button class="btn btn-danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'security') { %>
+        <form action="/admin/super/security" method="POST" class="card form-grid">
+          <label>Session Timeout (minutes)<input type="number" name="sessionTimeout" value="<%= data.security.sessionTimeout %>"></label>
+          <label>Max Login Attempts<input type="number" name="maxLoginAttempts" value="<%= data.security.maxLoginAttempts %>"></label>
+          <label>Password Min Length<input type="number" name="passwordMinLength" value="<%= data.security.passwordMinLength %>"></label>
+          <label class="check"><input type="checkbox" name="twoFactorAuth" <%= data.security.twoFactorAuth ? 'checked' : '' %>> Enable two-factor auth</label>
+          <label class="check"><input type="checkbox" name="allowRegistration" <%= data.security.allowRegistration ? 'checked' : '' %>> Allow public registration</label>
+          <button class="btn btn-primary" type="submit">Save Security Settings</button>
+        </form>
+      <% } %>
+
+      <% if (moduleKey === 'maintenance') { %>
+        <form action="/admin/super/maintenance" method="POST" class="card form-grid">
+          <label class="check"><input type="checkbox" name="enabled" <%= data.maintenance.enabled ? 'checked' : '' %>> Enable Maintenance Mode</label>
+          <label>Maintenance Message
+            <textarea name="message" rows="4"><%= data.maintenance.message %></textarea>
+          </label>
+          <label class="check"><input type="checkbox" name="allowAdminAccess" <%= data.maintenance.allowAdminAccess ? 'checked' : '' %>> Allow admin access during maintenance</label>
+          <button class="btn btn-primary" type="submit">Save Maintenance Settings</button>
+        </form>
+      <% } %>
+
+      <% if (moduleKey === 'content') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Announcements</span><strong><%= data.stats.announcements %></strong></div>
+          <div class="stat"><span>Officials</span><strong><%= data.stats.officials %></strong></div>
+          <div class="stat"><span>Services</span><strong><%= data.stats.services %></strong></div>
+          <div class="stat"><span>Bookings</span><strong><%= data.stats.bookings || 0 %></strong></div>
+          <div class="stat"><span>Drivers</span><strong><%= data.stats.drivers || 0 %></strong></div>
+        </div>
+        <div class="card">
+          <h3>Content Management Shortcuts</h3>
+          <div class="quick-links">
+            <a href="/admin/announcements">Manage Announcements</a>
+            <a href="/admin/officials">Manage Officials</a>
+            <a href="/admin/services">Manage Services</a>
+            <a href="/admin/super/home-content">Manage Home</a>
+            <a href="/admin/super/website-content">Manage About & Contact</a>
+            <a href="/admin/super/bookings">Manage Bookings</a>
+            <a href="/admin/super/drivers">Manage Drivers</a>
+            <a href="/admin/super/office-operations">Office Operations</a>
+            <a href="/admin/super/news">News Manager</a>
+            <a href="/admin/super/about">About Manager</a>
+            <a href="/admin/super/services">Services Manager</a>
+            <a href="/admin/super/contact">Contact Manager</a>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'analytics') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Total Users</span><strong><%= data.stats.totalUsers %></strong></div>
+          <div class="stat"><span>Active Users</span><strong><%= data.stats.activeUsers %></strong></div>
+          <div class="stat"><span>Total Messages</span><strong><%= data.stats.totalMessages %></strong></div>
+          <div class="stat"><span>Unread Messages</span><strong><%= data.stats.unreadMessages %></strong></div>
+          <div class="stat"><span>Announcements</span><strong><%= data.stats.totalAnnouncements %></strong></div>
+          <div class="stat"><span>Services</span><strong><%= data.stats.totalServices %></strong></div>
+        </div>
+        <div class="card table-wrap">
+          <h3>Monthly Activity (last 6 months)</h3>
+          <table>
+            <thead><tr><th>Metric</th><th>Month/Count</th></tr></thead>
+            <tbody>
+              <tr><td>Users</td><td><%= (data.newUsers || []).map(x => x._id.month + '/' + x._id.year + ' (' + x.total + ')').join(', ') || 'No data' %></td></tr>
+              <tr><td>Messages</td><td><%= (data.newContacts || []).map(x => x._id.month + '/' + x._id.year + ' (' + x.total + ')').join(', ') || 'No data' %></td></tr>
+              <tr><td>Announcements</td><td><%= (data.newAnnouncements || []).map(x => x._id.month + '/' + x._id.year + ' (' + x.total + ')').join(', ') || 'No data' %></td></tr>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'bookings') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Total</span><strong><%= data.stats.total %></strong></div>
+          <div class="stat"><span>Pending</span><strong><%= data.stats.pending %></strong></div>
+          <div class="stat"><span>Approved</span><strong><%= data.stats.approved %></strong></div>
+          <div class="stat"><span>Rejected</span><strong><%= data.stats.rejected %></strong></div>
+          <div class="stat"><span>Completed</span><strong><%= data.stats.completed %></strong></div>
+        </div>
+
+        <div class="card">
+          <div class="inline-form" style="justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">Create Booking (Super Admin)</h3>
+            <a class="btn btn-secondary" href="/admin/super/bookings/export/csv">Export CSV</a>
+          </div>
+          <form action="/admin/super/bookings/create" method="POST" class="booking-create-grid" id="superBookingForm">
+            <label>Full Name<input type="text" name="bookingFullName" required></label>
+            <label>Contact Number<input type="text" name="contactNumber" required></label>
+            <label>Email<input type="email" name="bookingEmail" required></label>
+            <label>Facility
+              <select name="facilityType" id="superFacilityType" required>
+                <option value="">Select facility</option>
+                <option value="vehicle">Vehicle</option>
+                <option value="basketball_gym">Basketball Gym</option>
+              </select>
+            </label>
+            <label>Status
+              <select name="status">
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="cancelled">Cancelled</option>
+                <option value="completed">Completed</option>
+              </select>
+            </label>
+            <label>Booking Date<input type="date" name="bookingDate" min="<%= new Date().toISOString().split('T')[0] %>" required></label>
+            <label>Start Time<input type="time" name="startTime" id="superStartTime" required></label>
+            <label>End Time<input type="time" name="endTime" id="superEndTime" required></label>
+            <label class="full">Purpose<textarea name="purpose" rows="3" required></textarea></label>
+
+            <div id="superVehicleFields" class="card hidden full">
+              <h4>Vehicle Details</h4>
+              <div class="booking-create-grid">
+                <label>Vehicle
+                  <select name="vehicleType" id="superVehicleType">
+                    <option value="">Select vehicle</option>
+                    <% (data.vehicleOptions || []).forEach(vehicle => { %>
+                      <option value="<%= vehicle.code %>"><%= vehicle.name %></option>
+                    <% }) %>
+                  </select>
+                </label>
+                <label>Driver Full Name<input type="text" id="superDriverName" readonly></label>
+                <label>Driver Contact<input type="text" id="superDriverContact" readonly></label>
+                <label>Driver Email<input type="text" id="superDriverEmail" readonly></label>
+                <label>Driver License<input type="text" id="superDriverLicense" readonly></label>
+                <label>Driver Experience<input type="text" id="superDriverExperience" readonly></label>
+                <label class="full">Vehicle Schedule Summary<input type="text" id="superVehicleEstimate" readonly></label>
+                <label>Pickup Location<input type="text" name="pickupLocation"></label>
+                <label>Destination<input type="text" name="destination"></label>
+              </div>
+            </div>
+
+            <div id="superGymFields" class="card hidden full">
+              <h4>Gym Details</h4>
+              <div class="booking-create-grid">
+                <label>Gym
+                  <select name="gymName" id="superGymName">
+                    <option value="">Select gym</option>
+                    <% (data.gymOptions || []).forEach(gym => { %>
+                      <option value="<%= gym.code %>"><%= gym.name %></option>
+                    <% }) %>
+                  </select>
+                </label>
+                <label class="full">Gym Schedule Summary<input type="text" id="superGymEstimate" readonly></label>
+                <label>Team Name<input type="text" name="teamName"></label>
+                <label>Players Count<input type="number" min="1" max="50" name="playersCount"></label>
+              </div>
+            </div>
+
+            <button class="btn btn-primary full" type="submit">Create Booking</button>
+          </form>
+        </div>
+
+        <form class="filters" method="GET" action="/admin/super/bookings">
+          <select name="facility">
+            <option value="all" <%= data.filters.facility === 'all' ? 'selected' : '' %>>All Facilities</option>
+            <option value="vehicle" <%= data.filters.facility === 'vehicle' ? 'selected' : '' %>>Vehicle</option>
+            <option value="basketball_gym" <%= data.filters.facility === 'basketball_gym' ? 'selected' : '' %>>Basketball Gym</option>
+          </select>
+          <select name="status">
+            <option value="all" <%= data.filters.status === 'all' ? 'selected' : '' %>>All Status</option>
+            <option value="pending" <%= data.filters.status === 'pending' ? 'selected' : '' %>>Pending</option>
+            <option value="approved" <%= data.filters.status === 'approved' ? 'selected' : '' %>>Approved</option>
+            <option value="rejected" <%= data.filters.status === 'rejected' ? 'selected' : '' %>>Rejected</option>
+            <option value="cancelled" <%= data.filters.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+            <option value="completed" <%= data.filters.status === 'completed' ? 'selected' : '' %>>Completed</option>
+          </select>
+          <input type="date" name="bookingDate" value="<%= data.filters.bookingDate || '' %>">
+          <input type="text" name="search" value="<%= data.filters.search || '' %>" placeholder="Search name/contact/email">
+          <button class="btn btn-secondary" type="submit">Filter</button>
+        </form>
+
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>Requester</th><th>Facility</th><th>Schedule</th><th>Details</th><th>Status</th><th>Update</th><th>Delete</th></tr></thead>
+            <tbody>
+              <% if (!data.bookings || data.bookings.length === 0) { %>
+                <tr><td colspan="7" class="empty">No booking requests found.</td></tr>
+              <% } %>
+              <% (data.bookings || []).forEach(booking => { %>
+                <tr>
+                  <td>
+                    <strong><%= booking.fullName %></strong>
+                    <small style="display:block;color:#666;"><%= booking.contactNumber || 'No contact' %></small>
+                    <small style="display:block;color:#666;"><%= booking.bookingEmail || 'No email' %></small>
+                  </td>
+                  <td>
+                    <%= booking.facilityType === 'vehicle' ? 'Vehicle' : 'Basketball Gym' %>
+                    <% if (booking.facilityType === 'vehicle' && booking.vehicleName) { %>
+                      <small style="display:block;color:#666;"><%= booking.vehicleName %></small>
+                    <% } %>
+                    <% if (booking.facilityType === 'basketball_gym' && booking.gymName) { %>
+                      <small style="display:block;color:#666;"><%= booking.gymName %></small>
+                    <% } %>
+                  </td>
+                  <td>
+                    <strong><%= new Date(booking.bookingDate).toLocaleDateString() %></strong>
+                    <small style="display:block;color:#666;"><%= booking.startTime %> - <%= booking.endTime %></small>
+                  </td>
+                  <td>
+                    <small><strong>Purpose:</strong> <%= booking.purpose %></small>
+                    <% if (booking.facilityType === 'vehicle') { %>
+                      <small style="display:block;"><strong>Vehicle:</strong> <%= booking.vehicleName || booking.vehicleType || 'N/A' %></small>
+                      <small style="display:block;"><strong>Route:</strong> <%= booking.pickupLocation || 'N/A' %> to <%= booking.destination || 'N/A' %></small>
+                      <small style="display:block;"><strong>Driver:</strong> <%= booking.driverName || 'N/A' %> (<%= booking.driverContact || 'N/A' %>)</small>
+                      <small style="display:block;"><strong>Driver Email:</strong> <%= booking.driverEmail || 'N/A' %></small>
+                      <small style="display:block;"><strong>License:</strong> <%= booking.driverLicense || 'N/A' %></small>
+                    <% } else { %>
+                      <small style="display:block;"><strong>Gym:</strong> <%= booking.gymName || 'N/A' %></small>
+                      <small style="display:block;"><strong>Team:</strong> <%= booking.teamName || 'N/A' %> (<%= booking.playersCount || 0 %>)</small>
+                    <% } %>
+                    <% if ((booking.estimatedAmount || 0) > 0) { %>
+                      <small style="display:block;"><strong>Estimated:</strong> PHP <%= Number(booking.estimatedAmount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></small>
+                    <% } %>
+                    <% if (booking.adminRemarks) { %>
+                      <small style="display:block;color:#666;"><strong>Remarks:</strong> <%= booking.adminRemarks %></small>
+                    <% } %>
+                  </td>
+                  <td><span class="badge <%= booking.status === 'approved' ? 'ok' : booking.status === 'rejected' ? 'bad' : '' %>"><%= booking.status %></span></td>
+                  <td>
+                    <form action="/admin/super/bookings/status/<%= booking._id %>" method="POST" class="update-form">
+                      <select name="status">
+                        <option value="pending" <%= booking.status === 'pending' ? 'selected' : '' %>>Pending</option>
+                        <option value="approved" <%= booking.status === 'approved' ? 'selected' : '' %>>Approved</option>
+                        <option value="rejected" <%= booking.status === 'rejected' ? 'selected' : '' %>>Rejected</option>
+                        <option value="cancelled" <%= booking.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                        <option value="completed" <%= booking.status === 'completed' ? 'selected' : '' %>>Completed</option>
+                      </select>
+                      <input type="text" name="adminRemarks" value="<%= booking.adminRemarks || '' %>" placeholder="Remarks">
+                      <button class="btn btn-secondary" type="submit">Save</button>
+                    </form>
+                  </td>
+                  <td>
+                    <form action="/admin/super/bookings/delete/<%= booking._id %>" method="POST" onsubmit="return confirm('Delete this booking?')">
+                      <button class="btn btn-danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'drivers') { %>
+        <form action="/admin/super/drivers/create" method="POST" class="card form-grid">
+          <h3>Create Driver</h3>
+          <label>Full Name<input type="text" name="fullName" required></label>
+          <label>Contact Number<input type="text" name="contactNumber" required></label>
+          <label>Email<input type="email" name="email" required></label>
+          <label>License Number<input type="text" name="licenseNumber" required></label>
+          <label>Assigned Vehicle
+            <select name="vehicleType" required>
+              <option value="">Select vehicle</option>
+              <% (data.vehicleOptions || []).forEach(vehicle => { %>
+                <option value="<%= vehicle.code %>"><%= vehicle.name %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>Experience (years)<input type="number" min="0" name="experienceYears" value="0"></label>
+          <label>Internal Cost (PHP)<input type="number" min="1" name="ratePerHour" required></label>
+          <label class="check"><input type="checkbox" name="isActive" checked> Active</label>
+          <button class="btn btn-primary" type="submit">Create Driver</button>
+        </form>
+
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>Driver</th><th>Vehicle</th><th>Contact</th><th>License</th><th>Experience</th><th>Internal Cost</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% if (!data.drivers || data.drivers.length === 0) { %>
+                <tr><td colspan="8" class="empty">No drivers found.</td></tr>
+              <% } %>
+              <% (data.drivers || []).forEach(driver => { %>
+                <tr>
+                  <td>
+                    <strong><%= driver.fullName %></strong>
+                    <small style="display:block;color:#666;"><%= driver.email %></small>
+                  </td>
+                  <td><%= ((data.vehicleOptions || []).find(v => v.code === driver.vehicleType) || {}).name || driver.vehicleType %></td>
+                  <td><%= driver.contactNumber %></td>
+                  <td><%= driver.licenseNumber %></td>
+                  <td><%= Number(driver.experienceYears || 0) %> years</td>
+                  <td>PHP <%= Number(driver.ratePerHour || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                  <td><span class="badge <%= driver.isActive === false ? 'bad' : 'ok' %>"><%= driver.isActive === false ? 'Inactive' : 'Active' %></span></td>
+                  <td>
+                    <form action="/admin/super/drivers/edit/<%= driver.id %>" method="POST" class="driver-row-form">
+                      <input type="text" name="fullName" value="<%= driver.fullName %>" required>
+                      <input type="text" name="contactNumber" value="<%= driver.contactNumber %>" required>
+                      <input type="email" name="email" value="<%= driver.email %>" required>
+                      <input type="text" name="licenseNumber" value="<%= driver.licenseNumber %>" required>
+                      <select name="vehicleType" required>
+                        <% (data.vehicleOptions || []).forEach(vehicle => { %>
+                          <option value="<%= vehicle.code %>" <%= driver.vehicleType === vehicle.code ? 'selected' : '' %>><%= vehicle.name %></option>
+                        <% }) %>
+                      </select>
+                      <input type="number" min="0" name="experienceYears" value="<%= Number(driver.experienceYears || 0) %>">
+                      <input type="number" min="1" name="ratePerHour" value="<%= Number(driver.ratePerHour || 0) %>" required>
+                      <label class="check"><input type="checkbox" name="isActive" <%= driver.isActive === false ? '' : 'checked' %>> Active</label>
+                      <button class="btn btn-secondary" type="submit">Save</button>
+                      <button class="btn btn-secondary" type="submit" formaction="/admin/super/drivers/toggle/<%= driver.id %>" formmethod="POST">Toggle</button>
+                      <button class="btn btn-danger" type="submit" formaction="/admin/super/drivers/delete/<%= driver.id %>" formmethod="POST" onclick="return confirm('Delete this driver?')">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'office-operations') { %>
+        <div class="stats-row">
+          <% (data.stats || []).forEach(item => { %>
+            <div class="stat">
+              <span><%= item.title %></span>
+              <strong><%= item.total %></strong>
+            </div>
+          <% }) %>
+        </div>
+
+        <div class="card">
+          <h3>10 Office Features for Treasurer and Secretary Teams</h3>
+          <div class="quick-links">
+            <% (data.featureConfigs || []).forEach(feature => { %>
+              <a href="#feature-<%= feature.key %>"><i class="fas <%= feature.icon %>"></i> <%= feature.title %></a>
+            <% }) %>
+          </div>
+        </div>
+
+        <div class="office-grid">
+          <% (data.featureConfigs || []).forEach(feature => { %>
+            <% const entries = (data.officeOps && data.officeOps[feature.key]) || []; %>
+            <div class="office-feature-card card" id="feature-<%= feature.key %>">
+              <h3><i class="fas <%= feature.icon %>"></i> <%= feature.title %></h3>
+
+              <form action="/admin/super/office-operations/<%= feature.key %>/create" method="POST" class="office-form-grid">
+                <label>Title<input type="text" name="title" required></label>
+                <label>Assigned To<input type="text" name="owner" required></label>
+                <label>Contact Number<input type="text" name="contactNumber"></label>
+                <label>Email<input type="email" name="email"></label>
+                <label>Amount (PHP)<input type="number" min="0" step="0.01" name="amount"></label>
+                <label>Activity Date<input type="date" name="activityDate"></label>
+                <label>Status
+                  <select name="status">
+                    <option value="open">Open</option>
+                    <option value="ongoing">Ongoing</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </label>
+                <label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
+                <button class="btn btn-primary full" type="submit">Add Entry</button>
+              </form>
+
+              <div class="table-wrap">
+                <table class="office-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Assigned</th>
+                      <th>Contact</th>
+                      <th>Amount</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Notes</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% if (entries.length === 0) { %>
+                      <tr><td colspan="8" class="empty">No records yet.</td></tr>
+                    <% } %>
+                    <% entries.forEach(entry => { %>
+                      <% const formId = `ops-${feature.key}-${entry.id}`; %>
+                      <tr>
+                        <td><input form="<%= formId %>" type="text" name="title" value="<%= entry.title || '' %>" required></td>
+                        <td><input form="<%= formId %>" type="text" name="owner" value="<%= entry.owner || '' %>" required></td>
+                        <td>
+                          <input form="<%= formId %>" type="text" name="contactNumber" value="<%= entry.contactNumber || '' %>" placeholder="0917...">
+                          <input form="<%= formId %>" type="email" name="email" value="<%= entry.email || '' %>" placeholder="email@example.com">
+                        </td>
+                        <td><input form="<%= formId %>" type="number" min="0" step="0.01" name="amount" value="<%= Number(entry.amount || 0).toFixed(2) %>"></td>
+                        <td><input form="<%= formId %>" type="date" name="activityDate" value="<%= entry.activityDate || '' %>"></td>
+                        <td>
+                          <select form="<%= formId %>" name="status">
+                            <option value="open" <%= entry.status === 'open' ? 'selected' : '' %>>Open</option>
+                            <option value="ongoing" <%= entry.status === 'ongoing' ? 'selected' : '' %>>Ongoing</option>
+                            <option value="completed" <%= entry.status === 'completed' ? 'selected' : '' %>>Completed</option>
+                            <option value="cancelled" <%= entry.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+                          </select>
+                        </td>
+                        <td><textarea form="<%= formId %>" name="notes" rows="2"><%= entry.notes || '' %></textarea></td>
+                        <td class="table-actions">
+                          <form id="<%= formId %>" action="/admin/super/office-operations/<%= feature.key %>/update/<%= entry.id %>" method="POST" class="office-row-form">
+                            <button class="btn btn-secondary" type="submit">Save</button>
+                            <button class="btn btn-danger" type="submit" formaction="/admin/super/office-operations/<%= feature.key %>/delete/<%= entry.id %>" formmethod="POST" onclick="return confirm('Delete this entry?')">Delete</button>
+                          </form>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'whereabouts') { %>
+        <div id="whereaboutsLiveStatus" class="live-status info">Live mode: connecting...</div>
+
+        <div class="stats-row">
+          <div class="stat"><span>Total Records</span><strong><%= data.stats.total %></strong></div>
+          <div class="stat"><span>Checked-in</span><strong><%= data.stats.checkedIn %></strong></div>
+          <div class="stat"><span>In Transit</span><strong><%= data.stats.inTransit %></strong></div>
+          <div class="stat"><span>On Site</span><strong><%= data.stats.onSite %></strong></div>
+          <div class="stat"><span>Unavailable</span><strong><%= data.stats.unavailable %></strong></div>
+        </div>
+
+        <form class="filters card" method="GET" action="/admin/super/whereabouts">
+          <select name="entityType">
+            <option value="all" <%= data.filter.entityType === 'all' ? 'selected' : '' %>>All Entity Types</option>
+            <% (data.entityOptions || []).forEach(type => { %>
+              <option value="<%= type %>" <%= data.filter.entityType === type ? 'selected' : '' %>><%= type.replace(/-/g, ' ') %></option>
+            <% }) %>
+          </select>
+          <select name="status">
+            <option value="all" <%= data.filter.status === 'all' ? 'selected' : '' %>>All Statuses</option>
+            <% (data.statusOptions || []).forEach(item => { %>
+              <option value="<%= item %>" <%= data.filter.status === item ? 'selected' : '' %>><%= item.replace(/-/g, ' ') %></option>
+            <% }) %>
+          </select>
+          <input type="text" name="search" value="<%= data.filter.search || '' %>" placeholder="Search name, role, contact, location">
+          <button class="btn btn-secondary" type="submit">Filter</button>
+          <a class="btn btn-light" href="/admin/super/whereabouts">Reset</a>
+        </form>
+
+        <form action="/admin/super/whereabouts/create" method="POST" class="card whereabouts-form-grid">
+          <h3 class="full">Create Whereabouts Record</h3>
+          <label>Full Name / Unit Name<input type="text" name="subjectName" required></label>
+          <label>Role / Assignment<input type="text" name="roleTitle" placeholder="e.g. Patrol Team A / Treasurer"></label>
+          <label>Entity Type
+            <select name="entityType" required>
+              <% (data.entityOptions || []).forEach(type => { %>
+                <option value="<%= type %>" <%= type === 'staff' ? 'selected' : '' %>><%= type.replace(/-/g, ' ') %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>Status
+            <select name="status" required>
+              <% (data.statusOptions || []).forEach(item => { %>
+                <option value="<%= item %>" <%= item === 'checked-in' ? 'selected' : '' %>><%= item.replace(/-/g, ' ') %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>Contact Number<input type="text" name="contactNumber" placeholder="0917..."></label>
+          <label>Email<input type="email" name="email" placeholder="name@example.com"></label>
+          <label>Current Location<input type="text" name="locationLabel" placeholder="Barangay Hall - Front Desk" required></label>
+          <label>Last Seen At<input type="datetime-local" name="lastSeenAt"></label>
+          <label>Map Link<input type="url" name="mapLink" placeholder="https://maps.google.com/..."></label>
+          <label>Latitude<input type="number" step="0.000001" min="-90" max="90" name="latitude"></label>
+          <label>Longitude<input type="number" step="0.000001" min="-180" max="180" name="longitude"></label>
+          <label class="full">Notes<textarea name="notes" rows="2" placeholder="Duty details, route, response context"></textarea></label>
+          <button class="btn btn-primary full" type="submit">Create Record</button>
+        </form>
+
+        <div class="table-wrap card">
+          <table class="whereabouts-table">
+            <thead>
+              <tr>
+                <th>Who / Type</th>
+                <th>Contact</th>
+                <th>Location</th>
+                <th>Coordinates</th>
+                <th>Status</th>
+                <th>Last Seen</th>
+                <th>Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (!data.entries || data.entries.length === 0) { %>
+                <tr><td colspan="8" class="empty">No whereabouts records found.</td></tr>
+              <% } %>
+              <% (data.entries || []).forEach(entry => { %>
+                <% const formId = `whereabouts-${entry.id}`; %>
+                <% const statusClass = ['checked-in', 'in-transit', 'on-site'].includes(entry.status) ? 'ok' : (entry.status === 'unavailable' ? 'bad' : ''); %>
+                <tr>
+                  <td>
+                    <form id="<%= formId %>" action="/admin/super/whereabouts/update/<%= entry.id %>" method="POST"></form>
+                    <input form="<%= formId %>" type="text" name="subjectName" value="<%= entry.subjectName || '' %>" required>
+                    <input form="<%= formId %>" type="text" name="roleTitle" value="<%= entry.roleTitle || '' %>" placeholder="Role or assignment">
+                    <select form="<%= formId %>" name="entityType" required>
+                      <% (data.entityOptions || []).forEach(type => { %>
+                        <option value="<%= type %>" <%= entry.entityType === type ? 'selected' : '' %>><%= type.replace(/-/g, ' ') %></option>
+                      <% }) %>
+                    </select>
+                  </td>
+                  <td>
+                    <input form="<%= formId %>" type="text" name="contactNumber" value="<%= entry.contactNumber || '' %>" placeholder="0917...">
+                    <input form="<%= formId %>" type="email" name="email" value="<%= entry.email || '' %>" placeholder="email@example.com">
+                  </td>
+                  <td>
+                    <input form="<%= formId %>" type="text" name="locationLabel" value="<%= entry.locationLabel || '' %>" required>
+                    <input form="<%= formId %>" type="url" name="mapLink" value="<%= entry.mapLink || '' %>" placeholder="https://maps.google.com/...">
+                    <% if (entry.mapLink) { %>
+                      <small><a href="<%= entry.mapLink %>" target="_blank" rel="noopener">Open map</a></small>
+                    <% } %>
+                  </td>
+                  <td>
+                    <input form="<%= formId %>" type="number" step="0.000001" min="-90" max="90" name="latitude" value="<%= entry.latitude !== null && entry.latitude !== undefined ? entry.latitude : '' %>" placeholder="Latitude">
+                    <input form="<%= formId %>" type="number" step="0.000001" min="-180" max="180" name="longitude" value="<%= entry.longitude !== null && entry.longitude !== undefined ? entry.longitude : '' %>" placeholder="Longitude">
+                  </td>
+                  <td>
+                    <span class="badge <%= statusClass %>"><%= entry.status || 'checked-in' %></span>
+                    <select form="<%= formId %>" name="status" required>
+                      <% (data.statusOptions || []).forEach(item => { %>
+                        <option value="<%= item %>" <%= entry.status === item ? 'selected' : '' %>><%= item.replace(/-/g, ' ') %></option>
+                      <% }) %>
+                    </select>
+                  </td>
+                  <td>
+                    <input form="<%= formId %>" type="datetime-local" name="lastSeenAt" value="<%= (() => { if (!entry.lastSeenAt) return ''; const d = new Date(entry.lastSeenAt); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 16); })() %>">
+                    <small style="display:block;color:#666;">
+                      Updated: <%= entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : new Date(entry.createdAt).toLocaleString() %>
+                    </small>
+                  </td>
+                  <td>
+                    <textarea form="<%= formId %>" name="notes" rows="3" placeholder="Add notes"><%= entry.notes || '' %></textarea>
+                  </td>
+                  <td class="table-actions">
+                    <button class="btn btn-secondary" type="submit" form="<%= formId %>">Save</button>
+                    <button class="btn btn-danger" type="submit" form="<%= formId %>" formaction="/admin/super/whereabouts/delete/<%= entry.id %>" formmethod="POST" onclick="return confirm('Delete this whereabouts record?')">Delete</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'website-content') { %>
+        <div class="card">
+          <h3>Quick Management Links</h3>
+          <div class="quick-links">
+            <a href="/admin/super/home-content">Home</a>
+            <a href="/admin/super/about">About</a>
+            <a href="/admin/super/news">News</a>
+            <a href="/admin/super/services">Services</a>
+            <a href="/admin/super/contact">Contact</a>
+          </div>
+        </div>
+
+        <form action="/admin/super/website-content" method="POST" class="card form-grid">
+          <h3>About Page Content</h3>
+          <label>Established Year<input type="number" name="establishedYear" min="1900" max="2100" value="<%= data.websiteContent.establishedYear || 1950 %>"></label>
+          <label>History
+            <textarea name="aboutHistory" rows="5"><%= data.websiteContent.aboutHistory %></textarea>
+          </label>
+          <label>Mission
+            <textarea name="aboutMission" rows="4"><%= data.websiteContent.aboutMission %></textarea>
+          </label>
+          <label>Vision
+            <textarea name="aboutVision" rows="4"><%= data.websiteContent.aboutVision %></textarea>
+          </label>
+
+          <h3>Contact Page Content</h3>
+          <label>Address<input type="text" name="contactAddress" value="<%= data.websiteContent.contactAddress %>"></label>
+          <label>Primary Phone<input type="text" name="contactPhonePrimary" value="<%= data.websiteContent.contactPhonePrimary %>"></label>
+          <label>Secondary Phone<input type="text" name="contactPhoneSecondary" value="<%= data.websiteContent.contactPhoneSecondary %>"></label>
+          <label>Primary Email<input type="email" name="contactEmailPrimary" value="<%= data.websiteContent.contactEmailPrimary %>"></label>
+          <label>Secondary Email<input type="email" name="contactEmailSecondary" value="<%= data.websiteContent.contactEmailSecondary %>"></label>
+          <label>Office Hours (Weekday)<input type="text" name="officeHoursWeekday" value="<%= data.websiteContent.officeHoursWeekday %>"></label>
+          <label>Office Hours (Weekend)<input type="text" name="officeHoursWeekend" value="<%= data.websiteContent.officeHoursWeekend %>"></label>
+          <label>Google Map Embed URL<input type="text" name="mapEmbedUrl" value="<%= data.websiteContent.mapEmbedUrl %>"></label>
+
+          <button class="btn btn-primary" type="submit">Save Website Content</button>
+        </form>
+
+        <div class="card">
+          <h3>Map Preview</h3>
+          <iframe src="<%= data.websiteContent.mapEmbedUrl %>" width="100%" height="380" style="border:0;border-radius:12px;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'home-content') { %>
+        <div class="card">
+          <h3>Home Page Quick Links</h3>
+          <div class="quick-links">
+            <a href="/">Open Home Page</a>
+            <a href="/admin/super/website-content">Contact/About/Map Manager</a>
+            <a href="/admin/super/news">News Manager</a>
+            <a href="/admin/super/services">Services Manager</a>
+          </div>
+        </div>
+
+        <form action="/admin/super/home-content" method="POST" class="card form-grid">
+          <h3>Hero Section</h3>
+          <label>Hero Title<input type="text" name="heroTitle" value="<%= data.homeContent.heroTitle %>"></label>
+          <label>Hero Subtitle<textarea name="heroSubtitle" rows="3"><%= data.homeContent.heroSubtitle %></textarea></label>
+          <label>Primary Button Label<input type="text" name="heroPrimaryLabel" value="<%= data.homeContent.heroPrimaryLabel %>"></label>
+          <label>Primary Button URL<input type="text" name="heroPrimaryUrl" value="<%= data.homeContent.heroPrimaryUrl %>"></label>
+          <label>Secondary Button Label<input type="text" name="heroSecondaryLabel" value="<%= data.homeContent.heroSecondaryLabel %>"></label>
+          <label>Secondary Button URL<input type="text" name="heroSecondaryUrl" value="<%= data.homeContent.heroSecondaryUrl %>"></label>
+          <label>Hero Background Image URL<input type="text" name="heroImageUrl" value="<%= data.homeContent.heroImageUrl %>"></label>
+
+          <h3>Features Header</h3>
+          <label>Features Title<input type="text" name="featuresTitle" value="<%= data.homeContent.featuresTitle %>"></label>
+          <label>Features Subtitle<textarea name="featuresSubtitle" rows="2"><%= data.homeContent.featuresSubtitle %></textarea></label>
+
+          <h3>Feature Cards</h3>
+          <label>Feature 1 Title<input type="text" name="feature1Title" value="<%= data.homeContent.feature1Title %>"></label>
+          <label>Feature 1 Description<textarea name="feature1Description" rows="2"><%= data.homeContent.feature1Description %></textarea></label>
+          <label>Feature 2 Title<input type="text" name="feature2Title" value="<%= data.homeContent.feature2Title %>"></label>
+          <label>Feature 2 Description<textarea name="feature2Description" rows="2"><%= data.homeContent.feature2Description %></textarea></label>
+          <label>Feature 3 Title<input type="text" name="feature3Title" value="<%= data.homeContent.feature3Title %>"></label>
+          <label>Feature 3 Description<textarea name="feature3Description" rows="2"><%= data.homeContent.feature3Description %></textarea></label>
+          <label>Feature 4 Title<input type="text" name="feature4Title" value="<%= data.homeContent.feature4Title %>"></label>
+          <label>Feature 4 Description<textarea name="feature4Description" rows="2"><%= data.homeContent.feature4Description %></textarea></label>
+
+          <h3>News Section</h3>
+          <label>News Title<input type="text" name="newsTitle" value="<%= data.homeContent.newsTitle %>"></label>
+          <label>News Subtitle<textarea name="newsSubtitle" rows="2"><%= data.homeContent.newsSubtitle %></textarea></label>
+          <label>News Button Label<input type="text" name="newsButtonLabel" value="<%= data.homeContent.newsButtonLabel %>"></label>
+
+          <h3>CTA Section</h3>
+          <label>CTA Title<input type="text" name="ctaTitle" value="<%= data.homeContent.ctaTitle %>"></label>
+          <label>CTA Subtitle<textarea name="ctaSubtitle" rows="2"><%= data.homeContent.ctaSubtitle %></textarea></label>
+          <label>CTA Primary Button Label<input type="text" name="ctaPrimaryLabel" value="<%= data.homeContent.ctaPrimaryLabel %>"></label>
+          <label>CTA Primary Button URL<input type="text" name="ctaPrimaryUrl" value="<%= data.homeContent.ctaPrimaryUrl %>"></label>
+          <label>CTA Secondary Button Label<input type="text" name="ctaSecondaryLabel" value="<%= data.homeContent.ctaSecondaryLabel %>"></label>
+          <label>CTA Secondary Button URL<input type="text" name="ctaSecondaryUrl" value="<%= data.homeContent.ctaSecondaryUrl %>"></label>
+
+          <button class="btn btn-primary" type="submit">Save Home Page Content</button>
+        </form>
+      <% } %>
+
+      <% if (moduleKey === 'email-templates') { %>
+        <form action="/admin/super/email-templates/create" method="POST" class="card form-grid">
+          <h3>Create Template</h3>
+          <label>Name<input type="text" name="name" required></label>
+          <label>Subject<input type="text" name="subject" required></label>
+          <label>Variables (comma-separated)<input type="text" name="variables" placeholder="name, email"></label>
+          <label>Body<textarea name="body" rows="4" required></textarea></label>
+          <label class="check"><input type="checkbox" name="isActive" checked> Active</label>
+          <button class="btn btn-primary" type="submit">Create Template</button>
+        </form>
+
+        <div class="card">
+          <h3>Existing Templates</h3>
+          <% if (!data.templates || data.templates.length === 0) { %>
+            <p class="empty">No templates.</p>
+          <% } %>
+          <% (data.templates || []).forEach(t => { %>
+            <form class="template-row" action="/admin/super/email-templates/edit/<%= t.id %>" method="POST">
+              <input type="text" name="name" value="<%= t.name %>" required>
+              <input type="text" name="subject" value="<%= t.subject %>" required>
+              <input type="text" name="variables" value="<%= (t.variables || []).join(', ') %>">
+              <textarea name="body" rows="2"><%= t.body %></textarea>
+              <label class="check"><input type="checkbox" name="isActive" <%= t.isActive ? 'checked' : '' %>> Active</label>
+              <button class="btn btn-secondary" type="submit">Update</button>
+              <button class="btn btn-danger" type="submit" formaction="/admin/super/email-templates/delete/<%= t.id %>" formmethod="POST" onclick="return confirm('Delete this template?')">Delete</button>
+            </form>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'api-keys') { %>
+        <% if (data.generatedKey) { %>
+          <div class="alert success">New API key (copy now, shown once): <code><%= data.generatedKey %></code></div>
+        <% } %>
+
+        <form action="/admin/super/api-keys/create" method="POST" class="card inline-form">
+          <input type="text" name="name" placeholder="Key name" required>
+          <input type="text" name="permissions" placeholder="permissions comma-separated">
+          <input type="date" name="expiresAt">
+          <button class="btn btn-primary" type="submit">Generate API Key</button>
+        </form>
+
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>Name</th><th>Prefix</th><th>Permissions</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% if (!data.apiKeys || data.apiKeys.length === 0) { %>
+                <tr><td colspan="6" class="empty">No API keys.</td></tr>
+              <% } %>
+              <% (data.apiKeys || []).forEach(k => { %>
+                <tr>
+                  <td><%= k.name %></td>
+                  <td><code><%= k.keyPrefix %>...</code></td>
+                  <td><%= (k.permissions || []).join(', ') || 'None' %></td>
+                  <td><span class="badge <%= k.isActive ? 'ok' : 'bad' %>"><%= k.isActive ? 'Active' : 'Inactive' %></span></td>
+                  <td><%= new Date(k.createdAt).toLocaleDateString() %></td>
+                  <td class="actions-inline">
+                    <form action="/admin/super/api-keys/toggle/<%= k.id %>" method="POST"><button class="btn btn-secondary" type="submit">Toggle</button></form>
+                    <form action="/admin/super/api-keys/delete/<%= k.id %>" method="POST" onsubmit="return confirm('Delete API key?')"><button class="btn btn-danger" type="submit">Delete</button></form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'database') { %>
+        <div class="card">
+          <h3>Connection</h3>
+          <p><strong>Status:</strong> <%= data.stats.dbState %></p>
+          <p><strong>Database:</strong> <%= data.stats.dbName %></p>
+          <p><strong>Collections:</strong> <%= (data.stats.collections || []).join(', ') || 'N/A' %></p>
+          <hr>
+          <h3>Collection Counts</h3>
+          <ul class="plain-list">
+            <li>Users: <strong><%= data.stats.counts.users %></strong></li>
+            <li>Announcements: <strong><%= data.stats.counts.announcements %></strong></li>
+            <li>Officials: <strong><%= data.stats.counts.officials %></strong></li>
+            <li>Services: <strong><%= data.stats.counts.services %></strong></li>
+            <li>Contacts: <strong><%= data.stats.counts.contacts %></strong></li>
+            <li>Audit Logs: <strong><%= data.stats.counts.auditLogs %></strong></li>
+          </ul>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'cron-jobs') { %>
+        <form action="/admin/super/cron-jobs/create" method="POST" class="card form-grid">
+          <h3>Create Cron Job</h3>
+          <label>Name<input type="text" name="name" required></label>
+          <label>Schedule (cron format)<input type="text" name="schedule" placeholder="0 * * * *" required></label>
+          <label>Command<input type="text" name="command" placeholder="node scripts/task.js" required></label>
+          <label>Description<input type="text" name="description"></label>
+          <label class="check"><input type="checkbox" name="isActive" checked> Enabled</label>
+          <button class="btn btn-primary" type="submit">Create Cron Job</button>
+        </form>
+
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>Name</th><th>Schedule</th><th>Command</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% if (!data.cronJobs || data.cronJobs.length === 0) { %>
+                <tr><td colspan="5" class="empty">No cron jobs.</td></tr>
+              <% } %>
+              <% (data.cronJobs || []).forEach(job => { %>
+                <tr>
+                  <td><%= job.name %></td>
+                  <td><code><%= job.schedule %></code></td>
+                  <td><code><%= job.command %></code></td>
+                  <td><span class="badge <%= job.isActive ? 'ok' : 'bad' %>"><%= job.isActive ? 'Enabled' : 'Disabled' %></span></td>
+                  <td class="actions-inline">
+                    <form action="/admin/super/cron-jobs/toggle/<%= job.id %>" method="POST"><button class="btn btn-secondary" type="submit">Toggle</button></form>
+                    <form action="/admin/super/cron-jobs/delete/<%= job.id %>" method="POST" onsubmit="return confirm('Delete cron job?')"><button class="btn btn-danger" type="submit">Delete</button></form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'files') { %>
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>File</th><th>Size</th><th>Last Modified</th><th>Action</th></tr></thead>
+            <tbody>
+              <% if (!data.files || data.files.length === 0) { %>
+                <tr><td colspan="4" class="empty">No files in uploads directory.</td></tr>
+              <% } %>
+              <% (data.files || []).forEach(file => { %>
+                <tr>
+                  <td><%= file.name %></td>
+                  <td><%= file.size %></td>
+                  <td><%= new Date(file.updatedAt).toLocaleString() %></td>
+                  <td>
+                    <form action="/admin/super/files/delete" method="POST" onsubmit="return confirm('Delete file?')">
+                      <input type="hidden" name="fileName" value="<%= file.name %>">
+                      <button class="btn btn-danger" type="submit">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'document-requests') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Total Requests</span><strong><%= data.stats.total %></strong></div>
+          <div class="stat"><span>Submitted</span><strong><%= data.stats.submitted %></strong></div>
+          <div class="stat"><span>In Review</span><strong><%= data.stats.inReview %></strong></div>
+          <div class="stat"><span>Ready</span><strong><%= data.stats.ready %></strong></div>
+          <div class="stat"><span>Completed</span><strong><%= data.stats.completed %></strong></div>
+        </div>
+
+        <form class="filters" method="GET" action="/admin/super/document-requests">
+          <select name="status">
+            <option value="all" <%= data.filter.status === 'all' ? 'selected' : '' %>>All Status</option>
+            <option value="submitted" <%= data.filter.status === 'submitted' ? 'selected' : '' %>>Submitted</option>
+            <option value="in-review" <%= data.filter.status === 'in-review' ? 'selected' : '' %>>In Review</option>
+            <option value="approved" <%= data.filter.status === 'approved' ? 'selected' : '' %>>Approved</option>
+            <option value="ready-for-release" <%= data.filter.status === 'ready-for-release' ? 'selected' : '' %>>Ready for Release</option>
+            <option value="completed" <%= data.filter.status === 'completed' ? 'selected' : '' %>>Completed</option>
+            <option value="rejected" <%= data.filter.status === 'rejected' ? 'selected' : '' %>>Rejected</option>
+            <option value="cancelled" <%= data.filter.status === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+          </select>
+          <input type="text" name="search" value="<%= data.filter.search %>" placeholder="Search request code or resident">
+          <button class="btn btn-secondary" type="submit">Filter</button>
+        </form>
+
+        <div class="card">
+          <h3>Document Catalog</h3>
+          <div class="smart-grid smart-grid-compact">
+            <% (data.documentCatalog || []).forEach(doc => { %>
+              <div class="mini-card">
+                <strong><%= doc.title %></strong>
+                <p>Requirements: <%= (doc.requirements || []).join(', ') %></p>
+                <p>Processing: <%= doc.processingTime || 'Not set' %></p>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+
+        <% if (!data.requests || data.requests.length === 0) { %>
+          <div class="card empty">No document requests found.</div>
+        <% } %>
+        <% (data.requests || []).forEach(item => { %>
+          <div class="card">
+            <div class="record-head">
+              <div>
+                <h3><%= item.requestCode %> | <%= item.fullName %></h3>
+                <p class="muted-line"><%= item.documentType %> | <%= item.email %> | <%= item.contactNumber || 'No contact number' %></p>
+              </div>
+              <span class="badge"><%= item.status %></span>
+            </div>
+            <div class="smart-grid smart-grid-compact">
+              <div class="mini-card">
+                <strong>Purpose</strong>
+                <p><%= item.purpose || 'No purpose supplied' %></p>
+              </div>
+              <div class="mini-card">
+                <strong>Requirements</strong>
+                <p><%= item.requirementsSnapshot || 'No requirements snapshot' %></p>
+              </div>
+              <div class="mini-card">
+                <strong>Delivery Mode</strong>
+                <p><%= item.deliveryMode || 'pickup' %></p>
+              </div>
+              <div class="mini-card">
+                <strong>Files</strong>
+                <p>Resident uploads: <%= (item.uploadedDocuments || []).length %></p>
+                <p>Generated release file: <%= item.generatedFile && item.generatedFile.filePath ? 'Attached' : 'Not uploaded' %></p>
+                <% if (item.generatedFile && item.generatedFile.filePath) { %>
+                  <p><a href="<%= item.generatedFile.filePath %>" target="_blank" rel="noopener">Open release file</a></p>
+                <% } %>
+              </div>
+            </div>
+            <form action="/admin/super/document-requests/<%= item._id %>/update" method="POST" enctype="multipart/form-data" class="form-grid">
+              <label>Status
+                <select name="status">
+                  <% ['submitted', 'in-review', 'approved', 'rejected', 'ready-for-release', 'completed', 'cancelled'].forEach(status => { %>
+                    <option value="<%= status %>" <%= item.status === status ? 'selected' : '' %>><%= status %></option>
+                  <% }) %>
+                </select>
+              </label>
+              <label>Admin Response
+                <textarea name="adminResponse" rows="3"><%= item.adminResponse || '' %></textarea>
+              </label>
+              <label>Generated File
+                <input type="file" name="generatedFile" accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx">
+              </label>
+              <label class="check"><input type="checkbox" name="autoGenerateRelease"> Auto-generate release PDF</label>
+              <button class="btn btn-primary" type="submit">Save Update</button>
+            </form>
+          </div>
+        <% }) %>
+      <% } %>
+
+      <% if (moduleKey === 'emergency-alerts') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Total Alerts</span><strong><%= data.stats.total %></strong></div>
+          <div class="stat"><span>Submitted</span><strong><%= data.stats.submitted %></strong></div>
+          <div class="stat"><span>Dispatched</span><strong><%= data.stats.dispatched %></strong></div>
+          <div class="stat"><span>In Progress</span><strong><%= data.stats.inProgress %></strong></div>
+          <div class="stat"><span>Resolved</span><strong><%= data.stats.resolved %></strong></div>
+        </div>
+
+        <form class="filters" method="GET" action="/admin/super/emergency-alerts">
+          <select name="status">
+            <option value="all" <%= data.filter.status === 'all' ? 'selected' : '' %>>All Status</option>
+            <% ['submitted', 'dispatched', 'in-progress', 'resolved', 'cancelled'].forEach(status => { %>
+              <option value="<%= status %>" <%= data.filter.status === status ? 'selected' : '' %>><%= status %></option>
+            <% }) %>
+          </select>
+          <input type="text" name="search" value="<%= data.filter.search %>" placeholder="Search report code or location">
+          <button class="btn btn-secondary" type="submit">Filter</button>
+        </form>
+
+        <% if (!data.reports || data.reports.length === 0) { %>
+          <div class="card empty">No emergency reports found.</div>
+        <% } %>
+        <% (data.reports || []).forEach(item => { %>
+          <div class="card">
+            <div class="record-head">
+              <div>
+                <h3><%= item.reportCode %> | <%= item.title %></h3>
+                <p class="muted-line"><%= item.emergencyType %> | <%= item.locationLabel %> | Priority: <%= item.priority %></p>
+              </div>
+              <span class="badge <%= item.status === 'resolved' ? 'ok' : '' %>"><%= item.status %></span>
+            </div>
+            <div class="smart-grid smart-grid-compact">
+              <div class="mini-card">
+                <strong>Details</strong>
+                <p><%= item.details %></p>
+              </div>
+              <div class="mini-card">
+                <strong>Contact</strong>
+                <p><%= item.contactNumber || 'No contact number' %></p>
+              </div>
+              <div class="mini-card">
+                <strong>Attachments</strong>
+                <p><%= (item.attachments || []).length %> uploaded</p>
+              </div>
+            </div>
+            <form action="/admin/super/emergency-alerts/<%= item._id %>/update" method="POST" class="form-grid">
+              <label>Status
+                <select name="status">
+                  <% ['submitted', 'dispatched', 'in-progress', 'resolved', 'cancelled'].forEach(status => { %>
+                    <option value="<%= status %>" <%= item.status === status ? 'selected' : '' %>><%= status %></option>
+                  <% }) %>
+                </select>
+              </label>
+              <label>Admin Response
+                <textarea name="adminResponse" rows="3"><%= item.adminResponse || '' %></textarea>
+              </label>
+              <button class="btn btn-primary" type="submit">Update Emergency Case</button>
+            </form>
+          </div>
+        <% }) %>
+      <% } %>
+
+      <% if (moduleKey === 'events-calendar') { %>
+        <form action="/admin/super/events-calendar/create" method="POST" class="card form-grid">
+          <h3>Create Event</h3>
+          <label>Title<input type="text" name="title" required></label>
+          <label>Description<textarea name="description" rows="3"></textarea></label>
+          <label>Category
+            <select name="category">
+              <% ['assembly', 'sports', 'medical', 'clean-up', 'meeting', 'training', 'community', 'other'].forEach(category => { %>
+                <option value="<%= category %>"><%= category %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>Location<input type="text" name="location" value="Barangay Hall"></label>
+          <label>Start At<input type="datetime-local" name="startAt" required></label>
+          <label>End At<input type="datetime-local" name="endAt"></label>
+          <label>Contact Person<input type="text" name="contactPerson"></label>
+          <label>Capacity<input type="number" name="capacity" min="0" value="0"></label>
+          <label>Registration Notes<textarea name="registrationNotes" rows="2"></textarea></label>
+          <label class="check"><input type="checkbox" name="registrationEnabled" checked> Allow resident registration</label>
+          <label class="check"><input type="checkbox" name="isPublished" checked> Publish event</label>
+          <label class="check"><input type="checkbox" name="isFeatured"> Feature on resident feeds</label>
+          <button class="btn btn-primary" type="submit">Create Event</button>
+        </form>
+
+        <% if (!data.events || data.events.length === 0) { %>
+          <div class="card empty">No calendar items yet.</div>
+        <% } %>
+        <% (data.events || []).forEach(item => { %>
+          <div class="card">
+            <div class="record-head">
+              <div>
+                <h3><%= item.title %></h3>
+                <p class="muted-line"><%= new Date(item.startAt).toLocaleString() %> | <%= item.location || 'Barangay Hall' %></p>
+              </div>
+              <span class="badge <%= item.isPublished ? 'ok' : 'bad' %>"><%= item.isPublished ? 'published' : 'draft' %></span>
+            </div>
+            <form action="/admin/super/events-calendar/update/<%= item._id %>" method="POST" class="form-grid">
+              <label>Title<input type="text" name="title" value="<%= item.title %>" required></label>
+              <label>Description<textarea name="description" rows="3"><%= item.description || '' %></textarea></label>
+              <label>Category<input type="text" name="category" value="<%= item.category || 'community' %>"></label>
+              <label>Location<input type="text" name="location" value="<%= item.location || '' %>"></label>
+              <label>Start At<input type="datetime-local" name="startAt" value="<%= item.startAt ? new Date(item.startAt).toISOString().slice(0,16) : '' %>"></label>
+              <label>End At<input type="datetime-local" name="endAt" value="<%= item.endAt ? new Date(item.endAt).toISOString().slice(0,16) : '' %>"></label>
+              <label>Contact Person<input type="text" name="contactPerson" value="<%= item.contactPerson || '' %>"></label>
+              <label>Capacity<input type="number" name="capacity" min="0" value="<%= item.capacity || 0 %>"></label>
+              <label>Registration Notes<textarea name="registrationNotes" rows="2"><%= item.registrationNotes || '' %></textarea></label>
+              <label class="check"><input type="checkbox" name="registrationEnabled" <%= item.registrationEnabled !== false ? 'checked' : '' %>> Allow resident registration</label>
+              <label class="check"><input type="checkbox" name="isPublished" <%= item.isPublished ? 'checked' : '' %>> Publish event</label>
+              <label class="check"><input type="checkbox" name="isFeatured" <%= item.isFeatured ? 'checked' : '' %>> Feature on feeds</label>
+              <div class="actions-inline">
+                <button class="btn btn-primary" type="submit">Save Event</button>
+              </div>
+            </form>
+            <div class="smart-grid smart-grid-compact">
+              <div class="mini-card">
+                <strong>Registration Status</strong>
+                <p><%= item.registrationEnabled !== false ? 'Open' : 'Closed' %></p>
+                <p>Capacity: <%= item.capacity || 0 %></p>
+                <p>Active Registrations: <%= item.registrationCount || 0 %></p>
+                <p>Waitlist: <%= item.waitlistCount || 0 %></p>
+              </div>
+              <div class="mini-card">
+                <strong>Resident Notes</strong>
+                <p><%= item.registrationNotes || 'No registration notes configured.' %></p>
+                <p>Available Slots: <%= item.availableSlots === null ? 'Open capacity' : item.availableSlots %></p>
+                <p>Attended: <%= item.attendedCount || 0 %></p>
+              </div>
+            </div>
+            <div class="mini-card">
+              <strong>Registrants</strong>
+              <% if (!item.registrations || item.registrations.length === 0) { %>
+                <p>No resident registrations yet.</p>
+              <% } %>
+              <% (item.registrations || []).forEach(registration => { %>
+                <form action="/admin/super/events-calendar/registrations/<%= registration._id %>/update" method="POST" class="form-grid" style="margin-top:12px;">
+                  <label>Resident
+                    <input type="text" value="<%= registration.fullName || (registration.userId && (registration.userId.fullName || registration.userId.username)) || 'Resident' %>" readonly>
+                  </label>
+                  <label>Email
+                    <input type="text" value="<%= registration.email || (registration.userId && registration.userId.email) || '' %>" readonly>
+                  </label>
+                  <label>Status
+                    <select name="status">
+                      <% ['registered', 'waitlisted', 'attended', 'cancelled'].forEach(status => { %>
+                        <option value="<%= status %>" <%= registration.status === status ? 'selected' : '' %>><%= status %></option>
+                      <% }) %>
+                    </select>
+                  </label>
+                  <label>Notes
+                    <textarea name="notes" rows="2"><%= registration.notes || '' %></textarea>
+                  </label>
+                  <button class="btn btn-secondary" type="submit">Update Registrant</button>
+                </form>
+              <% }) %>
+            </div>
+            <form action="/admin/super/events-calendar/delete/<%= item._id %>" method="POST" onsubmit="return confirm('Delete event?')">
+              <button class="btn btn-danger" type="submit">Delete Event</button>
+            </form>
+          </div>
+        <% }) %>
+      <% } %>
+
+      <% if (moduleKey === 'notification-center') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Total Notifications</span><strong><%= data.stats.total %></strong></div>
+          <div class="stat"><span>Unread</span><strong><%= data.stats.unread %></strong></div>
+          <div class="stat"><span>Booking</span><strong><%= data.stats.booking %></strong></div>
+          <div class="stat"><span>Announcement</span><strong><%= data.stats.announcement %></strong></div>
+          <div class="stat"><span>Emergency</span><strong><%= data.stats.emergency %></strong></div>
+        </div>
+        <div class="table-wrap card">
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Title</th><th>Type</th><th>Category</th><th>Status</th></tr></thead>
+            <tbody>
+              <% if (!data.notifications || data.notifications.length === 0) { %>
+                <tr><td colspan="6" class="empty">No mobile notifications found.</td></tr>
+              <% } %>
+              <% (data.notifications || []).forEach(item => { %>
+                <tr>
+                  <td><%= new Date(item.createdAt).toLocaleString() %></td>
+                  <td><%= item.userId && (item.userId.fullName || item.userId.username) ? (item.userId.fullName || item.userId.username) : 'Resident' %></td>
+                  <td><strong><%= item.title %></strong><br><span class="muted-line"><%= item.body || '' %></span></td>
+                  <td><%= item.type || 'system' %></td>
+                  <td><%= item.category || 'general' %></td>
+                  <td><span class="badge <%= item.isRead ? 'ok' : 'bad' %>"><%= item.isRead ? 'Read' : 'Unread' %></span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'digital-resident-id') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Total Residents</span><strong><%= (data.residents || []).length %></strong></div>
+          <div class="stat"><span>Issued IDs</span><strong><%= (data.residents || []).filter(item => item.residentIdNumber).length %></strong></div>
+          <div class="stat"><span>Digital Codes</span><strong><%= (data.residents || []).filter(item => item.residentDigitalCode).length %></strong></div>
+        </div>
+        <div class="smart-grid">
+          <% if (!data.residents || data.residents.length === 0) { %>
+            <div class="card empty">No resident accounts found.</div>
+          <% } %>
+          <% (data.residents || []).forEach(item => { %>
+            <div class="card">
+              <h3><%= item.fullName || item.username %></h3>
+              <p class="muted-line"><%= item.email || 'No email' %> | <%= item.contactNumber || 'No contact number' %></p>
+              <div class="mini-card">
+                <strong>Resident ID</strong>
+                <p><%= item.residentIdNumber || 'Not generated' %></p>
+                <strong>Digital Code</strong>
+                <p><%= item.residentDigitalCode || 'Not generated' %></p>
+                <strong>Issued</strong>
+                <p><%= item.residentIdIssuedAt ? new Date(item.residentIdIssuedAt).toLocaleString() : 'Not issued' %></p>
+              </div>
+              <form action="/admin/super/digital-resident-id/<%= item._id %>/refresh" method="POST">
+                <button class="btn btn-secondary" type="submit">Refresh Digital ID</button>
+              </form>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'barangay-assistant') { %>
+        <div class="card">
+          <h3>Assistant Query Console</h3>
+          <form method="GET" action="/admin/super/barangay-assistant" class="filters">
+            <input type="text" name="q" value="<%= data.question || '' %>" placeholder="Ask about office hours, documents, services, or events">
+            <button class="btn btn-primary" type="submit">Ask Assistant</button>
+          </form>
+          <div class="assistant-box">
+            <strong>Answer</strong>
+            <p><%= data.response && data.response.answer ? data.response.answer : 'Ask a practical question to see the assistant response.' %></p>
+          </div>
+          <% if (data.response && data.response.suggestions && data.response.suggestions.length > 0) { %>
+            <div class="quick-links">
+              <% data.response.suggestions.forEach(item => { %>
+                <a href="/admin/super/barangay-assistant?q=<%= encodeURIComponent(item) %>"><%= item %></a>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'community-polls') { %>
+        <form action="/admin/super/community-polls/create" method="POST" class="card form-grid">
+          <h3>Create Community Poll</h3>
+          <label>Title<input type="text" name="title" required></label>
+          <label>Description<textarea name="description" rows="3"></textarea></label>
+          <label>Category<input type="text" name="category" value="community"></label>
+          <label>Close At<input type="datetime-local" name="closesAt"></label>
+          <label>Options (one per line)<textarea name="options" rows="5" placeholder="Option 1&#10;Option 2" required></textarea></label>
+          <label class="check"><input type="checkbox" name="isPublished"> Publish poll</label>
+          <button class="btn btn-primary" type="submit">Create Poll</button>
+        </form>
+
+        <% if (!data.polls || data.polls.length === 0) { %>
+          <div class="card empty">No community polls yet.</div>
+        <% } %>
+        <% (data.polls || []).forEach(item => { %>
+          <div class="card">
+            <div class="record-head">
+              <div>
+                <h3><%= item.title %></h3>
+                <p class="muted-line"><%= item.category || 'community' %> | Votes: <%= (item.votes || []).length %></p>
+              </div>
+              <span class="badge <%= item.isPublished ? 'ok' : 'bad' %>"><%= item.isPublished ? 'published' : 'draft' %></span>
+            </div>
+            <form action="/admin/super/community-polls/update/<%= item._id %>" method="POST" class="form-grid">
+              <label>Title<input type="text" name="title" value="<%= item.title %>" required></label>
+              <label>Description<textarea name="description" rows="3"><%= item.description || '' %></textarea></label>
+              <label>Category<input type="text" name="category" value="<%= item.category || 'community' %>"></label>
+              <label>Close At<input type="datetime-local" name="closesAt" value="<%= item.closesAt ? new Date(item.closesAt).toISOString().slice(0,16) : '' %>"></label>
+              <label>Options (one per line)
+                <textarea name="options" rows="5"><%= (item.options || []).map(option => option.label).join('\n') %></textarea>
+              </label>
+              <label class="check"><input type="checkbox" name="isPublished" <%= item.isPublished ? 'checked' : '' %>> Publish poll</label>
+              <button class="btn btn-primary" type="submit">Save Poll</button>
+            </form>
+            <div class="mini-card">
+              <strong>Vote Summary</strong>
+              <ul class="plain-list">
+                <% (item.options || []).forEach(option => { %>
+                  <li><%= option.label %> | <strong><%= (item.votes || []).filter(vote => vote.optionId === option.optionId).length %></strong></li>
+                <% }) %>
+              </ul>
+            </div>
+            <form action="/admin/super/community-polls/delete/<%= item._id %>" method="POST" onsubmit="return confirm('Delete poll?')">
+              <button class="btn btn-danger" type="submit">Delete Poll</button>
+            </form>
+          </div>
+        <% }) %>
+      <% } %>
+
+      <% if (moduleKey === 'smart-reports') { %>
+        <div class="stats-row">
+          <div class="stat"><span>Residents</span><strong><%= data.summary.residentCount %></strong></div>
+          <div class="stat"><span>Document Requests</span><strong><%= data.summary.documentRequests %></strong></div>
+          <div class="stat"><span>Open Documents</span><strong><%= data.summary.openDocuments %></strong></div>
+          <div class="stat"><span>Released Files</span><strong><%= data.summary.releasedDocuments %></strong></div>
+          <div class="stat"><span>Emergency Reports</span><strong><%= data.summary.emergencyReports %></strong></div>
+          <div class="stat"><span>Unresolved Emergencies</span><strong><%= data.summary.unresolvedEmergencies %></strong></div>
+          <div class="stat"><span>Published Events</span><strong><%= data.summary.publishedEvents %></strong></div>
+          <div class="stat"><span>Event Registrations</span><strong><%= data.summary.eventRegistrationCount %></strong></div>
+          <div class="stat"><span>Event Waitlist</span><strong><%= data.summary.waitlistedEventRegistrations %></strong></div>
+          <div class="stat"><span>Open Polls</span><strong><%= data.summary.openPolls %></strong></div>
+          <div class="stat"><span>Notifications</span><strong><%= data.summary.notificationCount %></strong></div>
+          <div class="stat"><span>Unread Notifications</span><strong><%= data.summary.unreadNotificationCount %></strong></div>
+          <div class="stat"><span>Service Requests</span><strong><%= data.summary.serviceRequestCount %></strong></div>
+          <div class="stat"><span>Bookings</span><strong><%= data.summary.bookingCount %></strong></div>
+        </div>
+        <div class="smart-grid">
+          <div class="card">
+            <h3>Recent Document Requests</h3>
+            <ul class="plain-list">
+              <% if (!data.recentDocuments || data.recentDocuments.length === 0) { %>
+                <li>No recent document requests.</li>
+              <% } %>
+              <% (data.recentDocuments || []).forEach(item => { %>
+                <li><strong><%= item.requestCode %></strong> | <%= item.documentType %> | <%= item.status %><% if (item.hasReleaseFile) { %> | Release ready<% } %></li>
+              <% }) %>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Recent Emergency Reports</h3>
+            <ul class="plain-list">
+              <% if (!data.recentEmergencies || data.recentEmergencies.length === 0) { %>
+                <li>No recent emergency reports.</li>
+              <% } %>
+              <% (data.recentEmergencies || []).forEach(item => { %>
+                <li><strong><%= item.reportCode %></strong> | <%= item.emergencyType %> | <%= item.status %></li>
+              <% }) %>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Recent Events</h3>
+            <ul class="plain-list">
+              <% if (!data.recentEvents || data.recentEvents.length === 0) { %>
+                <li>No recent events.</li>
+              <% } %>
+              <% (data.recentEvents || []).forEach(item => { %>
+                <li><strong><%= item.title %></strong> | <%= item.startAt ? new Date(item.startAt).toLocaleString() : 'No date' %> | <%= item.registrationCount || 0 %> registered<% if ((item.waitlistCount || 0) > 0) { %> | <%= item.waitlistCount %> waitlisted<% } %></li>
+              <% }) %>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Recent Event Registrations</h3>
+            <ul class="plain-list">
+              <% if (!data.recentEventRegistrations || data.recentEventRegistrations.length === 0) { %>
+                <li>No recent event registrations.</li>
+              <% } %>
+              <% (data.recentEventRegistrations || []).forEach(item => { %>
+                <li><strong><%= item.eventId && item.eventId.title ? item.eventId.title : 'Event' %></strong> | <%= item.userId && item.userId.fullName ? item.userId.fullName : item.fullName %> | <%= item.status %></li>
+              <% }) %>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Recent Polls</h3>
+            <ul class="plain-list">
+              <% if (!data.recentPolls || data.recentPolls.length === 0) { %>
+                <li>No recent polls.</li>
+              <% } %>
+              <% (data.recentPolls || []).forEach(item => { %>
+                <li><strong><%= item.title %></strong> | Votes: <%= (item.votes || []).length %></li>
+              <% }) %>
+            </ul>
+          </div>
+        </div>
+      <% } %>
+
+      <% if (moduleKey === 'theme') { %>
+        <form action="/admin/super/theme" method="POST" class="card form-grid">
+          <label>Primary Color<input type="color" name="primaryColor" value="<%= data.theme.primaryColor %>"></label>
+          <label>Secondary Color<input type="color" name="secondaryColor" value="<%= data.theme.secondaryColor %>"></label>
+          <label>Accent Color<input type="color" name="accentColor" value="<%= data.theme.accentColor %>"></label>
+          <label>Font Family
+            <select name="fontFamily">
+              <option value="Segoe UI" <%= data.theme.fontFamily === 'Segoe UI' ? 'selected' : '' %>>Segoe UI</option>
+              <option value="Arial" <%= data.theme.fontFamily === 'Arial' ? 'selected' : '' %>>Arial</option>
+              <option value="Tahoma" <%= data.theme.fontFamily === 'Tahoma' ? 'selected' : '' %>>Tahoma</option>
+              <option value="Verdana" <%= data.theme.fontFamily === 'Verdana' ? 'selected' : '' %>>Verdana</option>
+            </select>
+          </label>
+          <label>Logo URL<input type="text" name="logoUrl" value="<%= data.theme.logoUrl %>"></label>
+          <button class="btn btn-primary" type="submit">Save Theme</button>
+        </form>
+      <% } %>
+    </main>
+  </div>
+</section>
+
+<style>
+.super-module-page{background:#f5f7fb;min-height:100vh;padding:32px 0 56px}
+.layout{display:grid;grid-template-columns:1fr;gap:16px}
+.sidebar{display:none}
+.sidebar h3{margin:0 0 14px;font-size:1.2rem;line-height:1.3}
+.sidebar a{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:#2c3e50;font-size:.98rem;font-weight:600;line-height:1.45}
+.sidebar a:hover{background:#f1f4f8}
+.content h1{margin-top:0;margin-bottom:18px;font-size:clamp(2.15rem,2.8vw,2.9rem);line-height:1.12;letter-spacing:-.02em}
+.content h3{margin:0 0 12px;font-size:1.3rem;line-height:1.3}
+.content h4{margin:0 0 10px;font-size:1.08rem;line-height:1.35}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 12px 28px rgba(25,44,66,.06)}
+.alert{padding:12px 14px;border-radius:10px;margin-bottom:14px;font-size:.98rem;font-weight:600}
+.alert.success{background:#d7f7df;color:#196b2e}
+.alert.error{background:#ffe1e1;color:#8a1d1d}
+.filters,.inline-form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input,.filters select,.inline-form input,.inline-form select{padding:12px 13px;border:1px solid #cfd5df;border-radius:10px;font-size:1rem;line-height:1.45}
+.form-grid{display:grid;gap:14px}
+label{display:grid;gap:8px;font-size:1rem;color:#30455a;font-weight:600;line-height:1.5}
+.form-grid input:not([type="checkbox"]):not([type="radio"]),.form-grid select,.form-grid textarea,textarea{padding:12px 13px;border:1px solid #cfd5df;border-radius:10px;width:100%;font-size:1rem;line-height:1.55}
+.check{display:flex !important;gap:10px;align-items:flex-start;max-width:100%}
+.check input[type="checkbox"],.check input[type="radio"]{width:18px;height:18px;min-width:18px;margin:3px 0 0;padding:0;flex:0 0 auto;accent-color:#e67e22}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th,td{padding:13px 14px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top;font-size:.98rem;line-height:1.55}
+th{background:#2c3e50;color:#fff;font-size:.96rem;font-weight:700;letter-spacing:.01em}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#eef1f5;font-size:.92rem;font-weight:700}
+.badge.ok{background:#d1f3df;color:#0a6e2a}
+.badge.bad{background:#ffe1e1;color:#9b1313}
+.pager{display:flex;align-items:center;gap:8px;padding-top:10px;font-size:.98rem}
+.btn{border:none;border-radius:10px;padding:10px 15px;text-decoration:none;display:inline-block;cursor:pointer;font-size:1rem;font-weight:700;line-height:1.35}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-secondary{background:#607087;color:#fff}
+.btn-danger{background:#d83a3a;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid #e4e8ef;border-radius:14px;padding:16px}
+.stat span{color:#666;display:block;font-size:.98rem;line-height:1.45}
+.stat strong{display:block;margin-top:4px;font-size:1.7rem;color:#243041;line-height:1.15}
+.template-row{display:grid;grid-template-columns:1fr 1fr 1fr 2fr auto auto auto;gap:10px;align-items:start;margin-bottom:10px}
+.actions-inline{display:flex;gap:6px}
+.quick-links{display:flex;gap:10px;flex-wrap:wrap}
+.quick-links a{background:#eef1f5;padding:10px 12px;border-radius:10px;text-decoration:none;color:#2c3e50;font-size:.98rem;font-weight:600}
+.empty{color:#777;text-align:center;font-size:1rem;line-height:1.6}
+.plain-list{margin:0;padding-left:18px}
+.hidden{display:none}
+.smart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.smart-grid-compact{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.mini-card{padding:14px;border-radius:14px;background:#f7f9fc;border:1px solid #e4e8ef}
+.mini-card strong{display:block;margin-bottom:6px;color:#243041}
+.mini-card p{margin:0 0 6px;color:#516070;line-height:1.55}
+.record-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.muted-line{margin:6px 0 0;color:#6d7b88;line-height:1.55}
+.assistant-box{margin-top:14px;padding:16px;border-radius:14px;background:#173451;color:#fff}
+.assistant-box strong{display:block;margin-bottom:8px;color:#fff}
+.assistant-box p{margin:0;color:#dce8f5;line-height:1.65}
+.booking-create-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.booking-create-grid .full{grid-column:1/-1}
+.update-form{display:grid;gap:8px;min-width:220px}
+.update-form select,.update-form input{padding:10px;border:1px solid #ced6e2;border-radius:8px;font-size:.98rem}
+.driver-row-form{display:grid;grid-template-columns:repeat(4,minmax(140px,1fr));gap:8px}
+.driver-row-form input,.driver-row-form select{padding:9px;border:1px solid #cfd5df;border-radius:8px;font-size:.96rem}
+.office-grid{display:grid;gap:12px}
+.office-feature-card h3{margin-top:0;font-size:1.2rem}
+.office-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+.office-form-grid .full{grid-column:1/-1}
+.office-table input,.office-table select,.office-table textarea{width:100%;padding:9px;border:1px solid #cfd5df;border-radius:8px;font-size:.96rem;line-height:1.5}
+.office-table td{min-width:120px}
+.table-actions{min-width:160px}
+.office-row-form{display:flex;gap:6px;flex-wrap:wrap}
+.whereabouts-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}
+.whereabouts-form-grid .full{grid-column:1/-1}
+.whereabouts-table input,.whereabouts-table select,.whereabouts-table textarea{width:100%;padding:9px;border:1px solid #cfd5df;border-radius:8px;font-size:.96rem;line-height:1.5}
+.whereabouts-table td{min-width:150px}
+.live-status{margin-bottom:14px;padding:12px 14px;border-radius:10px;border:1px solid #d3dae6;font-weight:600;font-size:.98rem}
+.live-status.info{background:#edf3fb;color:#24466d}
+.live-status.ok{background:#dff5e6;color:#1d6b37}
+.live-status.warn{background:#fff3cd;color:#8b6508}
+@media (max-width:980px){.layout{grid-template-columns:1fr}.template-row{grid-template-columns:1fr}.content h1{font-size:2rem}.record-head{flex-direction:column}}
+</style>
+
+<% if (moduleKey === 'bookings') { %>
+<script>
+const superVehicleCatalog = <%- JSON.stringify(data.vehicleOptions || []) %>;
+const superGymCatalog = <%- JSON.stringify(data.gymOptions || []) %>;
+const superVehicleMap = superVehicleCatalog.reduce((acc, item) => { acc[item.code] = item; return acc; }, {});
+const superGymMap = superGymCatalog.reduce((acc, item) => { acc[item.code] = item; return acc; }, {});
+
+const superFacilityType = document.getElementById('superFacilityType');
+const superVehicleType = document.getElementById('superVehicleType');
+const superGymName = document.getElementById('superGymName');
+const superVehicleFields = document.getElementById('superVehicleFields');
+const superGymFields = document.getElementById('superGymFields');
+const superStartTime = document.getElementById('superStartTime');
+const superEndTime = document.getElementById('superEndTime');
+
+const superDriverName = document.getElementById('superDriverName');
+const superDriverContact = document.getElementById('superDriverContact');
+const superDriverEmail = document.getElementById('superDriverEmail');
+const superDriverLicense = document.getElementById('superDriverLicense');
+const superDriverExperience = document.getElementById('superDriverExperience');
+const superVehicleEstimate = document.getElementById('superVehicleEstimate');
+const superGymEstimate = document.getElementById('superGymEstimate');
+
+function superFormatMoney(value) {
+  return 'PHP ' + Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function superGetDuration() {
+  const start = superStartTime.value || '';
+  const end = superEndTime.value || '';
+  if (!start || !end) return 0;
+  const [sH, sM] = start.split(':').map(Number);
+  const [eH, eM] = end.split(':').map(Number);
+  const sTotal = (sH * 60) + sM;
+  const eTotal = (eH * 60) + eM;
+  if (Number.isNaN(sTotal) || Number.isNaN(eTotal) || eTotal <= sTotal) return 0;
+  return (eTotal - sTotal) / 60;
+}
+
+function superUpdateEstimates() {
+  const duration = superGetDuration();
+  const selectedVehicle = superVehicleMap[superVehicleType.value];
+  const selectedGym = superGymMap[superGymName.value];
+
+  if (selectedVehicle) {
+    const amount = duration * Number(selectedVehicle.ratePerHour || 0);
+    superVehicleEstimate.value = duration > 0 ? `${duration.toFixed(2)} hours scheduled` : '';
+  } else {
+    superVehicleEstimate.value = '';
+  }
+
+  if (selectedGym) {
+    const amount = duration * Number(selectedGym.ratePerHour || 0);
+    superGymEstimate.value = duration > 0 ? `${duration.toFixed(2)} hours scheduled` : '';
+  } else {
+    superGymEstimate.value = '';
+  }
+}
+
+function superUpdateVehicleDetails() {
+  const selected = superVehicleMap[superVehicleType.value];
+  superDriverName.value = selected ? (selected.driverName || '') : '';
+  superDriverContact.value = selected ? (selected.driverContact || '') : '';
+  superDriverEmail.value = selected ? (selected.driverEmail || '') : '';
+  superDriverLicense.value = selected ? (selected.driverLicense || '') : '';
+  superDriverExperience.value = selected ? (selected.driverExperience || '') : '';
+  superUpdateEstimates();
+}
+
+function superUpdateGymDetails() {
+  const selected = superGymMap[superGymName.value];
+  superUpdateEstimates();
+}
+
+function superToggleFields() {
+  const value = superFacilityType.value;
+  superVehicleFields.classList.toggle('hidden', value !== 'vehicle');
+  superGymFields.classList.toggle('hidden', value !== 'basketball_gym');
+  superVehicleType.required = value === 'vehicle';
+  superGymName.required = value === 'basketball_gym';
+}
+
+if (superFacilityType) {
+  superFacilityType.addEventListener('change', superToggleFields);
+  superVehicleType.addEventListener('change', superUpdateVehicleDetails);
+  superGymName.addEventListener('change', superUpdateGymDetails);
+  superStartTime.addEventListener('change', superUpdateEstimates);
+  superEndTime.addEventListener('change', superUpdateEstimates);
+  superToggleFields();
+  superUpdateVehicleDetails();
+  superUpdateGymDetails();
+}
+</script>
+<% } %>
+
+<% if (moduleKey === 'whereabouts') { %>
+<script>
+(function () {
+  const liveStatus = document.getElementById('whereaboutsLiveStatus');
+  if (!liveStatus || typeof EventSource === 'undefined') return;
+
+  let stream = null;
+  let reconnectTimer = null;
+  let pendingEdit = false;
+  let isSubmitting = false;
+  let refreshTimer = null;
+
+  function setLiveStatus(message, tone) {
+    liveStatus.textContent = message;
+    liveStatus.className = `live-status ${tone}`;
+  }
+
+  function scheduleRefresh() {
+    if (refreshTimer) return;
+    setLiveStatus('Live update detected. Refreshing tracker...', 'ok');
+    refreshTimer = window.setTimeout(() => window.location.reload(), 500);
+  }
+
+  function hasActiveFormInput() {
+    const active = document.activeElement;
+    const tag = active && active.tagName ? active.tagName.toUpperCase() : '';
+    return pendingEdit || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  }
+
+  function markDirty() {
+    pendingEdit = true;
+  }
+
+  document.querySelectorAll('.whereabouts-table input, .whereabouts-table textarea').forEach((field) => {
+    field.addEventListener('input', markDirty);
+  });
+  document.querySelectorAll('.whereabouts-table select').forEach((field) => {
+    field.addEventListener('change', markDirty);
+  });
+  document.querySelectorAll('form[action^="/admin/super/whereabouts/"]').forEach((form) => {
+    form.addEventListener('submit', () => {
+      isSubmitting = true;
+      pendingEdit = false;
+      setLiveStatus('Saving whereabouts update...', 'info');
+    });
+  });
+
+  function connectStream() {
+    setLiveStatus('Live mode: connecting...', 'info');
+    stream = new EventSource('/admin/super/whereabouts/stream');
+
+    stream.addEventListener('connected', (event) => {
+      try {
+        const payload = JSON.parse(event.data || '{}');
+        const total = payload && payload.stats ? ` (${payload.stats.total} records)` : '';
+        setLiveStatus(`Live mode: connected${total}`, 'ok');
+      } catch (error) {
+        setLiveStatus('Live mode: connected', 'ok');
+      }
+    });
+
+    stream.addEventListener('whereabouts-update', () => {
+      if (isSubmitting) return;
+      if (hasActiveFormInput()) {
+        setLiveStatus('Live update available. Save edits first, then refresh.', 'warn');
+        return;
+      }
+      scheduleRefresh();
+    });
+
+    stream.onerror = () => {
+      try { stream.close(); } catch (error) {}
+      setLiveStatus('Live mode: reconnecting...', 'warn');
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = window.setTimeout(connectStream, 2500);
+    };
+  }
+
+  connectStream();
+
+  window.addEventListener('beforeunload', () => {
+    isSubmitting = true;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    if (refreshTimer) clearTimeout(refreshTimer);
+    if (stream) stream.close();
+  });
+})();
+</script>
+<% } %>
+
+<%- include('../partials/admin-footer') %>
+
+

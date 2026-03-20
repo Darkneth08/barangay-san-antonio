@@ -1,0 +1,47 @@
+﻿<%- include('../partials/header', { currentPage: 'user-messages', user: user }) %>
+
+<section class="user-page">
+  <div class="container">
+    <div class="page-head">
+      <h1>My Messages</h1>
+      <a href="/user/contact" class="btn btn-primary">Send New Message</a>
+    </div>
+
+    <div class="table-wrap card">
+      <table>
+        <thead><tr><th>Date</th><th>Subject</th><th>Message</th><th>Status</th></tr></thead>
+        <tbody>
+          <% if (!messages || messages.length === 0) { %>
+            <tr><td colspan="4" class="empty">No messages yet.</td></tr>
+          <% } %>
+          <% (messages || []).forEach(msg => { %>
+            <tr>
+              <td><%= new Date(msg.date || msg.createdAt).toLocaleString() %></td>
+              <td><%= msg.subject || 'General Inquiry' %></td>
+              <td><%= msg.message %></td>
+              <td><span class="badge <%= msg.isRead ? 'ok' : 'warn' %>"><%= msg.isRead ? 'Read by office' : 'Pending' %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.user-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:10px;border-bottom:1px solid #eef1f5;text-align:left}
+th{background:#2c3e50;color:#fff}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef1f5}
+.badge.ok{background:#d1f3df;color:#0a6e2a}
+.badge.warn{background:#fff4d6;color:#8c6300}
+.empty{text-align:center;color:#777}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;display:inline-block}
+.btn-primary{background:#e67e22;color:#fff}
+</style>
+
+<%- include('../partials/footer') %>

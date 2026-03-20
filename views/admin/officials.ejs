@@ -1,0 +1,63 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-officials', user: user }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="head-row">
+      <h1>Manage Officials</h1>
+      <a class="btn btn-primary" href="/admin/officials/new">Add Official</a>
+    </div>
+
+    <% if (typeof success !== 'undefined' && success) { %><div class="alert success"><%= success %></div><% } %>
+
+    <div class="table-wrap card">
+      <table>
+        <thead><tr><th>Official</th><th>Position</th><th>Order</th><th>Actions</th></tr></thead>
+        <tbody>
+          <% if (!officials || officials.length === 0) { %>
+            <tr><td colspan="4" class="empty">No officials listed.</td></tr>
+          <% } %>
+          <% (officials || []).forEach(official => { %>
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <img src="/uploads/<%= official.photo || 'default-official.jpg' %>" alt="<%= official.name %>">
+                  <strong><%= official.name %></strong>
+                </div>
+              </td>
+              <td><%= official.position %></td>
+              <td><%= official.order || 0 %></td>
+              <td class="actions">
+                <a class="btn btn-light" href="/admin/officials/edit/<%= official._id %>">Edit</a>
+                <form action="/admin/officials/delete/<%= official._id %>" method="POST" onsubmit="return confirm('Delete official?')">
+                  <button class="btn btn-danger" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:10px;border-bottom:1px solid #eef1f5;text-align:left}
+th{background:#2c3e50;color:#fff}
+.user-cell{display:flex;align-items:center;gap:10px}
+.user-cell img{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.actions{display:flex;gap:8px;align-items:center}
+.btn{border:none;border-radius:8px;padding:8px 12px;text-decoration:none;display:inline-block;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.btn-danger{background:#d83a3a;color:#fff}
+.alert.success{background:#d7f7df;color:#196b2e;padding:10px;border-radius:8px;margin-bottom:10px}
+.empty{text-align:center;color:#777}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

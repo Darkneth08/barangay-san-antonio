@@ -1,0 +1,196 @@
+    </main>
+
+    <footer class="admin-footer">
+        <div class="container">
+            <p>&copy; <%= new Date().getFullYear() %> Barangay San Antonio Management Panel</p>
+        </div>
+    </footer>
+
+    <style>
+        .admin-footer {
+            margin-left: var(--admin-sidebar-width);
+            padding: 12px 0 22px;
+            color: #61758a;
+            font-size: 0.9rem;
+        }
+
+        .admin-footer p {
+            margin: 0;
+            color: #61758a;
+        }
+
+        @media (max-width: 1100px) {
+            .admin-footer {
+                margin-left: 0;
+                padding-left: 14px;
+                padding-right: 14px;
+            }
+        }
+    </style>
+
+    <script>
+        (() => {
+            const body = document.body;
+            const toggle = document.getElementById('adminSidebarToggle');
+            const backdrop = document.getElementById('adminBackdrop');
+            const noticeToggle = document.getElementById('adminShellNoticeToggle');
+            const noticePanel = document.getElementById('adminShellNoticePanel');
+            const userMenuToggle = document.getElementById('adminUserMenuToggle');
+            const userMenuPanel = document.getElementById('adminUserMenuPanel');
+            const searchToggle = document.getElementById('adminMobileSearchToggle');
+            const searchDrawer = document.getElementById('adminMobileSearchDrawer');
+            const searchForms = Array.from(document.querySelectorAll('#adminShellSearchForm, #adminMobileSearchForm'));
+            const searchDataNode = document.getElementById('adminShellSearchData');
+            const syncTopbarState = () => {
+                if (window.innerWidth > 900) {
+                    body.classList.remove('admin-topbar-scrolled');
+                    return;
+                }
+                body.classList.toggle('admin-topbar-scrolled', window.scrollY > 24);
+            };
+            let searchItems = [];
+
+            if (searchDataNode) {
+                try {
+                    searchItems = JSON.parse(searchDataNode.textContent || '[]');
+                } catch (error) {
+                    searchItems = [];
+                }
+            }
+
+            const closePopover = (panel, button) => {
+                if (!panel || !button) return;
+                panel.classList.remove('is-open');
+                button.setAttribute('aria-expanded', 'false');
+            };
+
+            const openPopover = (panel, button) => {
+                if (!panel || !button) return;
+                panel.classList.add('is-open');
+                button.setAttribute('aria-expanded', 'true');
+            };
+
+            const closeSearchDrawer = () => {
+                if (!searchDrawer || !searchToggle) return;
+                searchDrawer.classList.remove('is-open');
+                searchToggle.setAttribute('aria-expanded', 'false');
+            };
+
+            const openSearchDrawer = () => {
+                if (!searchDrawer || !searchToggle) return;
+                searchDrawer.classList.add('is-open');
+                searchToggle.setAttribute('aria-expanded', 'true');
+                const mobileInput = document.getElementById('adminMobileSearchInput');
+                if (mobileInput) {
+                    setTimeout(() => mobileInput.focus(), 40);
+                }
+            };
+
+            const togglePopover = (panel, button, otherPanel, otherButton) => {
+                if (!panel || !button) return;
+                if (otherPanel && otherButton) closePopover(otherPanel, otherButton);
+                const willOpen = !panel.classList.contains('is-open');
+                closePopover(panel, button);
+                if (willOpen) openPopover(panel, button);
+            };
+
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    body.classList.toggle('admin-sidebar-open');
+                });
+            }
+
+            if (backdrop) {
+                backdrop.addEventListener('click', () => {
+                    body.classList.remove('admin-sidebar-open');
+                });
+            }
+
+            if (noticeToggle) {
+                noticeToggle.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    togglePopover(noticePanel, noticeToggle, userMenuPanel, userMenuToggle);
+                });
+            }
+
+            if (userMenuToggle) {
+                userMenuToggle.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    togglePopover(userMenuPanel, userMenuToggle, noticePanel, noticeToggle);
+                });
+            }
+
+            if (searchToggle) {
+                searchToggle.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    if (!searchDrawer) return;
+                    const willOpen = !searchDrawer.classList.contains('is-open');
+                    closeSearchDrawer();
+                    if (willOpen) {
+                        closePopover(noticePanel, noticeToggle);
+                        closePopover(userMenuPanel, userMenuToggle);
+                        openSearchDrawer();
+                    }
+                });
+            }
+
+            searchForms.forEach((searchForm) => {
+                searchForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    const activeInput = searchForm.querySelector('input[type=\"search\"]');
+                    const query = String(activeInput && activeInput.value || '').trim().toLowerCase();
+                    if (!query) return;
+
+                    const exactMatch = searchItems.find((item) => String(item.label || '').trim().toLowerCase() === query);
+                    const looseMatch = searchItems.find((item) => String(item.label || '').toLowerCase().includes(query));
+                    const target = exactMatch || looseMatch;
+
+                    if (target && target.href) {
+                        closeSearchDrawer();
+                        window.location.href = target.href;
+                        return;
+                    }
+
+                    if (activeInput) {
+                        activeInput.setCustomValidity('No matching workspace page found.');
+                        activeInput.reportValidity();
+                        setTimeout(() => activeInput.setCustomValidity(''), 1200);
+                    }
+                });
+
+                const activeInput = searchForm.querySelector('input[type=\"search\"]');
+                if (activeInput) {
+                    activeInput.addEventListener('input', () => {
+                        activeInput.setCustomValidity('');
+                    });
+                }
+            });
+
+            syncTopbarState();
+            window.addEventListener('scroll', syncTopbarState, { passive: true });
+            window.addEventListener('resize', () => {
+                syncTopbarState();
+                if (window.innerWidth > 640) {
+                    closeSearchDrawer();
+                }
+            });
+
+            document.addEventListener('click', (event) => {
+                const target = event.target;
+
+                if (noticePanel && noticeToggle && !noticePanel.contains(target) && !noticeToggle.contains(target)) {
+                    closePopover(noticePanel, noticeToggle);
+                }
+
+                if (userMenuPanel && userMenuToggle && !userMenuPanel.contains(target) && !userMenuToggle.contains(target)) {
+                    closePopover(userMenuPanel, userMenuToggle);
+                }
+
+                if (searchDrawer && searchToggle && !searchDrawer.contains(target) && !searchToggle.contains(target)) {
+                    closeSearchDrawer();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

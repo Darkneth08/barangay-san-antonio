@@ -1,0 +1,53 @@
+<%- include('../partials/admin-header', { currentPage: 'super-logs', user: user }) %>
+
+<section class="logs-page">
+  <div class="container">
+    <h1>System Logs Viewer</h1>
+    <p>Latest audit entries from user actions and system configuration changes.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Actor</th>
+            <th>Module</th>
+            <th>Action</th>
+            <th>Status</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!logs || logs.length === 0) { %>
+            <tr><td colspan="6" class="empty">No logs recorded yet.</td></tr>
+          <% } %>
+          <% (logs || []).forEach(log => { %>
+            <tr>
+              <td><%= new Date(log.createdAt).toLocaleString() %></td>
+              <td><%= log.actorName || 'system' %></td>
+              <td><%= log.module %></td>
+              <td><%= log.action %></td>
+              <td><span class="badge <%= log.status === 'failed' ? 'bad' : 'ok' %>"><%= log.status %></span></td>
+              <td><%= log.ipAddress || 'N/A' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.logs-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.table-wrap{background:#fff;border:1px solid #e4e8ef;border-radius:12px;overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:820px}
+th,td{padding:10px;border-bottom:1px solid #eef1f5;text-align:left}
+th{background:#2c3e50;color:#fff}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef1f5}
+.badge.ok{background:#d1f3df;color:#0a6e2a}
+.badge.bad{background:#ffe1e1;color:#9b1313}
+.empty{text-align:center;color:#777}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

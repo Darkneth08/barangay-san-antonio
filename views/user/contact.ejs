@@ -1,0 +1,52 @@
+﻿<%- include('../partials/header', { currentPage: 'user-contact', user: user }) %>
+
+<section class="user-page">
+  <div class="container two-col">
+    <div class="card">
+      <h1>Contact Barangay Office</h1>
+      <p>Submit your concern and track your message status in "My Messages".</p>
+
+      <% if (success) { %><div class="alert success"><%= success %></div><% } %>
+      <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+
+      <form action="/user/contact" method="POST" class="form-grid">
+        <label>Subject
+          <input type="text" name="subject" placeholder="Request for certification" required>
+        </label>
+        <label>Message
+          <textarea name="message" rows="7" placeholder="Write your message..." required></textarea>
+        </label>
+        <button class="btn btn-primary" type="submit">Send Message</button>
+      </form>
+    </div>
+
+    <div class="card sidebar">
+      <h3>Quick Links</h3>
+      <a href="/user/my-messages">View My Messages</a>
+      <a href="/user/announcements">Read Announcements</a>
+      <a href="/user/services">Browse Services</a>
+      <hr>
+      <p><strong>Office Hours:</strong> <%= (websiteContent && websiteContent.officeHoursWeekday) || 'Monday - Friday: 8:00 AM - 5:00 PM' %></p>
+      <p><strong>Hotline:</strong> <%= (websiteContent && websiteContent.contactPhonePrimary) || '(082) 221 9563' %></p>
+      <p><strong>Email:</strong> <%= (websiteContent && websiteContent.contactEmailPrimary) || 'info@barangaysanantonio.gov.ph' %></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.user-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.two-col{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.form-grid{display:grid;gap:10px}
+label{display:grid;gap:6px}
+input,textarea{padding:10px;border:1px solid #cfd5df;border-radius:8px}
+.alert{padding:10px 12px;border-radius:8px;margin-bottom:10px}
+.alert.success{background:#d7f7df;color:#196b2e}
+.alert.error{background:#ffe1e1;color:#8a1d1d}
+.sidebar a{display:block;padding:8px 10px;margin-bottom:6px;background:#f2f5f8;border-radius:8px;text-decoration:none;color:#2c3e50}
+.btn{border:none;border-radius:8px;padding:10px 14px;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+@media (max-width:900px){.two-col{grid-template-columns:1fr}}
+</style>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,107 @@
+<%- include('../partials/header', { currentPage: 'user-announcements', user: user }) %>
+
+<section class="announcement-page">
+  <div class="container">
+    <% if (!announcement) { %>
+      <div class="card empty-state">
+        <h2>Announcement Not Found</h2>
+        <p>The announcement you are looking for is unavailable.</p>
+        <a href="/user/announcements" class="btn btn-primary">Back to Announcements</a>
+      </div>
+    <% } else { %>
+      <div class="page-grid">
+        <article class="card main-card">
+          <div class="top-row">
+            <a href="/user/announcements" class="btn btn-light"><i class="fas fa-arrow-left"></i> Back</a>
+            <span class="badge badge-<%= announcement.category || 'general' %>"><%= announcement.category || 'general' %></span>
+          </div>
+
+          <h1><%= announcement.title %></h1>
+          <div class="meta">
+            <span><i class="far fa-calendar"></i> <%= new Date(announcement.date || announcement.createdAt).toLocaleDateString() %></span>
+            <span><i class="far fa-eye"></i> <%= announcement.views || 0 %> views</span>
+            <span><i class="far fa-heart"></i> <span id="likeCount"><%= announcement.likes || 0 %></span> likes</span>
+          </div>
+
+          <% if (announcement.image) { %>
+            <div class="hero-image">
+              <img src="/uploads/<%= announcement.image %>" alt="<%= announcement.title %>">
+            </div>
+          <% } %>
+
+          <div class="content">
+            <%- (announcement.content || '').replace(/\n/g, '<br>') %>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="likeBtn"><i class="far fa-heart"></i> Like</button>
+            <a href="/user/announcements" class="btn btn-light">All Announcements</a>
+          </div>
+        </article>
+
+        <aside class="card sidebar">
+          <h3>Recent Announcements</h3>
+          <div class="recent-list">
+            <% if (!recentAnnouncements || recentAnnouncements.length === 0) { %>
+              <p class="muted">No related announcements yet.</p>
+            <% } %>
+            <% (recentAnnouncements || []).forEach(item => { %>
+              <a class="recent-item" href="/user/announcements/<%= item._id %>">
+                <strong><%= item.title %></strong>
+                <small><%= new Date(item.date || item.createdAt).toLocaleDateString() %></small>
+              </a>
+            <% }) %>
+          </div>
+        </aside>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<style>
+.announcement-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.page-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:16px}
+.top-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+h1{margin:0 0 10px}
+.meta{display:flex;gap:12px;flex-wrap:wrap;color:#5a6778;font-size:.92rem;margin-bottom:12px}
+.hero-image img{width:100%;border-radius:12px;max-height:420px;object-fit:cover;margin-bottom:12px}
+.content{line-height:1.7;color:#2c3e50;white-space:normal}
+.actions{display:flex;gap:8px;margin-top:16px}
+.sidebar h3{margin-top:0}
+.recent-list{display:flex;flex-direction:column;gap:8px}
+.recent-item{display:block;padding:10px;border:1px solid #edf1f6;border-radius:10px;text-decoration:none;color:#243041}
+.recent-item small{display:block;color:#667}
+.recent-item:hover{background:#f7f9fc}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;text-transform:capitalize;font-size:.82rem}
+.badge-general{background:#edf2f8;color:#2c3e50}
+.badge-event{background:#dff3ff;color:#1562a8}
+.badge-emergency{background:#ffe4e4;color:#9f1d1d}
+.badge-notice{background:#fff4d8;color:#8a6400}
+.btn{border:none;border-radius:8px;padding:9px 12px;text-decoration:none;display:inline-block;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.muted{color:#7b8797}
+.empty-state{text-align:center}
+@media (max-width:980px){.page-grid{grid-template-columns:1fr}}
+</style>
+
+<script>
+const likeBtn = document.getElementById('likeBtn');
+if (likeBtn) {
+  likeBtn.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/user/announcements/<%= announcement ? announcement._id : '' %>/like', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        const likeCount = document.getElementById('likeCount');
+        if (likeCount) likeCount.textContent = data.likes;
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  });
+}
+</script>
+
+<%- include('../partials/footer') %>

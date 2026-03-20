@@ -1,0 +1,63 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-services', user: user }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="head-row">
+      <h1>Manage Services</h1>
+      <a class="btn btn-primary" href="/admin/services/new">Add Service</a>
+    </div>
+
+    <% if (typeof success !== 'undefined' && success) { %><div class="alert success"><%= success %></div><% } %>
+
+    <div class="table-wrap card">
+      <table>
+        <thead><tr><th>Name</th><th>Category</th><th>Fee</th><th>Processing</th><th>Office</th><th>Actions</th></tr></thead>
+        <tbody>
+          <% if (!services || services.length === 0) { %>
+            <tr><td colspan="6" class="empty">No services yet.</td></tr>
+          <% } %>
+          <% (services || []).forEach(service => { %>
+            <tr>
+              <td>
+                <strong><%= service.name %></strong>
+                <small style="display:block;color:#666"><%= (service.description || '').substring(0, 80) %>...</small>
+                <small style="display:block;color:#8a96a3">Applicants: <%= service.whoCanApply || 'All residents or authorized representatives' %></small>
+              </td>
+              <td><%= service.category || 'General' %></td>
+              <td><%= service.fee || 'Free' %></td>
+              <td><%= service.duration || 'Same day' %></td>
+              <td><%= service.officeLocation || 'Barangay Hall Main Office' %></td>
+              <td class="actions">
+                <a class="btn btn-light" href="/admin/services/edit/<%= service._id %>">Edit</a>
+                <form action="/admin/services/delete/<%= service._id %>" method="POST" onsubmit="return confirm('Delete this service?')">
+                  <button class="btn btn-danger" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:30px 0 48px}
+.admin-page h1{font-size:clamp(2rem,2.6vw,2.7rem);line-height:1.12;letter-spacing:-.02em;margin-bottom:18px}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:16px;padding:18px;box-shadow:0 10px 24px rgba(25,44,66,.06)}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:840px}
+th,td{padding:13px 14px;border-bottom:1px solid #eef1f5;text-align:left;font-size:.98rem;line-height:1.55;vertical-align:top}
+th{background:#2c3e50;color:#fff;font-size:.95rem;font-weight:700;letter-spacing:.01em}
+.actions{display:flex;gap:8px;align-items:center}
+.btn{border:none;border-radius:10px;padding:10px 14px;text-decoration:none;display:inline-block;cursor:pointer;font-size:1rem;font-weight:700}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.btn-danger{background:#d83a3a;color:#fff}
+.alert.success{background:#d7f7df;color:#196b2e;padding:12px 14px;border-radius:10px;margin-bottom:12px;font-size:.98rem;font-weight:600}
+.empty{text-align:center;color:#777;font-size:1rem}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

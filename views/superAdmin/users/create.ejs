@@ -1,0 +1,75 @@
+<%- include('../../partials/admin-header', { currentPage: 'super-users', user: sessionUser }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <h1>Create User</h1>
+    <p class="muted">Create super admin, admin user, treasurer, secretary, or public user account.</p>
+
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/admin/super/users/create" method="POST" enctype="multipart/form-data" class="form-grid">
+      <label>Username
+        <input type="text" name="username" value="<%= formData.username || '' %>" required>
+      </label>
+      <label>Email
+        <input type="email" name="email" value="<%= formData.email || '' %>" required>
+      </label>
+      <label>Full Name
+        <input type="text" name="fullName" value="<%= formData.fullName || '' %>" required>
+      </label>
+      <label>Password
+        <input type="password" name="password" minlength="8" required>
+      </label>
+      <label>Role
+        <select name="role" required>
+          <option value="user" <%= formData.role === 'user' ? 'selected' : '' %>>Public User</option>
+          <option value="admin" <%= formData.role === 'admin' ? 'selected' : '' %>>Admin User</option>
+          <option value="treasurer" <%= formData.role === 'treasurer' ? 'selected' : '' %>>Treasurer</option>
+          <option value="assistant-treasurer" <%= formData.role === 'assistant-treasurer' ? 'selected' : '' %>>Assistant Treasurer</option>
+          <option value="secretary" <%= formData.role === 'secretary' ? 'selected' : '' %>>Secretary</option>
+          <option value="assistant-secretary" <%= formData.role === 'assistant-secretary' ? 'selected' : '' %>>Assistant Secretary</option>
+          <option value="super-admin" <%= formData.role === 'super-admin' ? 'selected' : '' %>>Super Admin</option>
+        </select>
+      </label>
+      <label>Contact Number
+        <input type="text" name="contactNumber" value="<%= formData.contactNumber || '' %>">
+      </label>
+      <label class="full">Address
+        <input type="text" name="address" value="<%= formData.address || '' %>">
+      </label>
+      <label class="full">Profile Image
+        <input type="file" name="profileImage" accept="image/*">
+      </label>
+      <div class="full actions">
+        <button class="btn btn-primary" type="submit">Create User</button>
+        <a href="/admin/super/users" class="btn btn-light">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0 32px}
+.muted{color:#666}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#fff;border:1px solid #e5e8ef;padding:16px;border-radius:12px}
+.form-grid label{display:flex;flex-direction:column;gap:6px;font-weight:600;color:#2c3e50;min-width:0}
+.form-grid input,.form-grid select{padding:10px;border:1px solid #cfd5df;border-radius:8px;font-weight:400;width:100%}
+.full{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.alert-error{background:#ffe1e1;color:#8a1d1d;padding:10px 12px;border-radius:8px;margin-bottom:10px}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+@media (max-width:860px){.form-grid{grid-template-columns:1fr}}
+@media (max-width:700px){
+  .admin-page{padding:16px 0 28px}
+  .form-grid{padding:14px}
+  .actions .btn{flex:1 1 100%}
+}
+</style>
+
+<%- include('../../partials/admin-footer') %>
+
+

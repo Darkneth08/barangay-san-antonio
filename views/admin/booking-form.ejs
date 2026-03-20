@@ -1,0 +1,272 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-bookings', user: user }) %>
+<%
+const vehicleList = (typeof vehicleOptions !== 'undefined' && Array.isArray(vehicleOptions)) ? vehicleOptions : [];
+const gymList = (typeof gymOptions !== 'undefined' && Array.isArray(gymOptions)) ? gymOptions : [];
+%>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="head-row">
+      <h1>Add Booking</h1>
+      <div class="head-actions">
+        <a class="btn btn-light" href="/admin/bookings">Back to Bookings</a>
+      </div>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/admin/bookings/create" method="POST" class="card" id="adminBookingForm">
+      <h2>Requester Details</h2>
+      <div class="form-grid">
+        <label>
+          Full Name
+          <input type="text" name="bookingFullName" required />
+        </label>
+        <label>
+          Contact Number
+          <input type="text" name="contactNumber" required />
+        </label>
+        <label class="full">
+          Email Address
+          <input type="email" name="bookingEmail" required />
+        </label>
+      </div>
+
+      <h2>Booking Schedule</h2>
+      <div class="form-grid">
+        <label>
+          Facility
+          <select name="facilityType" id="facilityType" required>
+            <option value="">Select facility</option>
+            <option value="vehicle">Vehicle</option>
+            <option value="basketball_gym">Basketball Gym</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select name="status">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <label>
+          Booking Date
+          <input type="date" name="bookingDate" min="<%= new Date().toISOString().split('T')[0] %>" required />
+        </label>
+        <label>
+          Start Time
+          <input type="time" name="startTime" id="startTime" required />
+        </label>
+        <label>
+          End Time
+          <input type="time" name="endTime" id="endTime" required />
+        </label>
+        <label class="full">
+          Purpose
+          <textarea name="purpose" rows="3" required></textarea>
+        </label>
+      </div>
+
+      <div id="vehicleFields" class="conditional-fields hidden">
+        <h2>Vehicle Details</h2>
+        <div class="form-grid">
+          <label>
+            Vehicle
+            <select name="vehicleType" id="vehicleType">
+              <option value="">Select vehicle</option>
+              <% vehicleList.forEach(vehicle => { %>
+                <option value="<%= vehicle.code %>"><%= vehicle.name %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>
+            Driver Full Name
+            <input type="text" id="driverNameDisplay" readonly />
+          </label>
+          <label>
+            Driver Contact
+            <input type="text" id="driverContactDisplay" readonly />
+          </label>
+          <label>
+            Driver Email
+            <input type="text" id="driverEmailDisplay" readonly />
+          </label>
+          <label>
+            Driver License
+            <input type="text" id="driverLicenseDisplay" readonly />
+          </label>
+          <label>
+            Driver Experience
+            <input type="text" id="driverExperienceDisplay" readonly />
+          </label>
+          <label class="full">
+            Schedule Summary
+            <input type="text" id="vehicleEstimateDisplay" readonly />
+          </label>
+          <label>
+            Pickup Location
+            <input type="text" name="pickupLocation" />
+          </label>
+          <label>
+            Destination
+            <input type="text" name="destination" />
+          </label>
+        </div>
+      </div>
+
+      <div id="gymFields" class="conditional-fields hidden">
+        <h2>Gym Details</h2>
+        <div class="form-grid">
+          <label>
+            Gym
+            <select name="gymName" id="gymName">
+              <option value="">Select gym</option>
+              <% gymList.forEach(gym => { %>
+                <option value="<%= gym.code %>"><%= gym.name %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label class="full">
+            Estimated Amount
+            <input type="text" id="gymEstimateDisplay" readonly />
+          </label>
+          <label>
+            Team Name
+            <input type="text" name="teamName" />
+          </label>
+          <label>
+            Players Count
+            <input type="number" min="1" max="50" name="playersCount" />
+          </label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="submit">Create Booking</button>
+        <a class="btn btn-light" href="/admin/bookings">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.admin-page { background: #f5f7fb; min-height: 100vh; padding: 24px 0; }
+.head-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.head-actions { display: flex; gap: 8px; }
+.card { background: #fff; border: 1px solid #e4e8ef; border-radius: 12px; padding: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.full { grid-column: 1 / -1; }
+label { display: flex; flex-direction: column; gap: 6px; color: #2c3e50; font-weight: 600; }
+input, select, textarea { border: 1px solid #cfd6e2; border-radius: 8px; padding: 10px; font: inherit; }
+input[readonly] { background: #f7f9fc; color: #4f5f73; }
+textarea { resize: vertical; }
+.conditional-fields { border: 1px dashed #ccd3de; border-radius: 10px; padding: 12px; margin: 10px 0; }
+.hidden { display: none; }
+.actions { display: flex; gap: 8px; margin-top: 10px; }
+.btn { border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn-primary { background: #e67e22; color: #fff; }
+.btn-light { background: #eef1f5; color: #243041; }
+.alert { border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.alert-error { background: #ffe1e1; color: #8f1d1d; }
+@media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+const vehicleCatalog = <%- JSON.stringify(vehicleList) %>;
+const gymCatalog = <%- JSON.stringify(gymList) %>;
+const vehicleMap = vehicleCatalog.reduce((acc, item) => { acc[item.code] = item; return acc; }, {});
+const gymMap = gymCatalog.reduce((acc, item) => { acc[item.code] = item; return acc; }, {});
+
+const facilityTypeSelect = document.getElementById('facilityType');
+const vehicleTypeSelect = document.getElementById('vehicleType');
+const gymNameSelect = document.getElementById('gymName');
+const vehicleFields = document.getElementById('vehicleFields');
+const gymFields = document.getElementById('gymFields');
+const startTimeInput = document.getElementById('startTime');
+const endTimeInput = document.getElementById('endTime');
+
+const driverNameDisplay = document.getElementById('driverNameDisplay');
+const driverContactDisplay = document.getElementById('driverContactDisplay');
+const driverEmailDisplay = document.getElementById('driverEmailDisplay');
+const driverLicenseDisplay = document.getElementById('driverLicenseDisplay');
+const driverExperienceDisplay = document.getElementById('driverExperienceDisplay');
+const vehicleEstimateDisplay = document.getElementById('vehicleEstimateDisplay');
+const gymEstimateDisplay = document.getElementById('gymEstimateDisplay');
+
+function formatMoney(value) {
+  const amount = Number(value || 0);
+  return 'PHP ' + amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getDurationHours() {
+  const start = startTimeInput.value || '';
+  const end = endTimeInput.value || '';
+  if (!start || !end) return 0;
+  const [sH, sM] = start.split(':').map(Number);
+  const [eH, eM] = end.split(':').map(Number);
+  const sTotal = (sH * 60) + sM;
+  const eTotal = (eH * 60) + eM;
+  if (Number.isNaN(sTotal) || Number.isNaN(eTotal) || eTotal <= sTotal) return 0;
+  return (eTotal - sTotal) / 60;
+}
+
+function updateEstimateDisplays() {
+  const duration = getDurationHours();
+
+  const selectedVehicle = vehicleMap[vehicleTypeSelect.value];
+  if (selectedVehicle) {
+    const amount = duration * Number(selectedVehicle.ratePerHour || 0);
+    vehicleEstimateDisplay.value = duration > 0 ? `${duration.toFixed(2)} hours scheduled` : '';
+  } else {
+    vehicleEstimateDisplay.value = '';
+  }
+
+  const selectedGym = gymMap[gymNameSelect.value];
+  if (selectedGym) {
+    const amount = duration * Number(selectedGym.ratePerHour || 0);
+    gymEstimateDisplay.value = duration > 0 ? `${duration.toFixed(2)} hours scheduled` : '';
+  } else {
+    gymEstimateDisplay.value = '';
+  }
+}
+
+function updateVehicleDetails() {
+  const selected = vehicleMap[vehicleTypeSelect.value];
+  driverNameDisplay.value = selected ? (selected.driverName || '') : '';
+  driverContactDisplay.value = selected ? (selected.driverContact || '') : '';
+  driverEmailDisplay.value = selected ? (selected.driverEmail || '') : '';
+  driverLicenseDisplay.value = selected ? (selected.driverLicense || '') : '';
+  driverExperienceDisplay.value = selected ? (selected.driverExperience || '') : '';
+  updateEstimateDisplays();
+}
+
+function updateGymDetails() {
+  updateEstimateDisplays();
+}
+
+function toggleFacilityFields() {
+  const value = facilityTypeSelect.value;
+  vehicleFields.classList.toggle('hidden', value !== 'vehicle');
+  gymFields.classList.toggle('hidden', value !== 'basketball_gym');
+  vehicleTypeSelect.required = value === 'vehicle';
+  gymNameSelect.required = value === 'basketball_gym';
+}
+
+facilityTypeSelect.addEventListener('change', toggleFacilityFields);
+vehicleTypeSelect.addEventListener('change', updateVehicleDetails);
+gymNameSelect.addEventListener('change', updateGymDetails);
+startTimeInput.addEventListener('change', updateEstimateDisplays);
+endTimeInput.addEventListener('change', updateEstimateDisplays);
+
+toggleFacilityFields();
+updateVehicleDetails();
+updateGymDetails();
+</script>
+
+<%- include('../partials/admin-footer') %>
+

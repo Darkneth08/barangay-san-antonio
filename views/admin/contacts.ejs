@@ -1,0 +1,90 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-contacts', user: user }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <h1>Contact Messages</h1>
+
+    <% if (typeof success !== 'undefined' && success) { %><div class="alert success"><%= success %></div><% } %>
+    <% if (typeof error !== 'undefined' && error) { %><div class="alert error"><%= error %></div><% } %>
+
+    <div class="table-wrap card">
+      <table>
+        <thead><tr><th>Date</th><th>Sender</th><th>Type</th><th>Subject</th><th>Message</th><th>Status</th><th>Response</th><th>Actions</th></tr></thead>
+        <tbody>
+          <% if (!contacts || contacts.length === 0) { %>
+            <tr><td colspan="8" class="empty">No messages.</td></tr>
+          <% } %>
+          <% (contacts || []).forEach(msg => { %>
+            <tr>
+              <td><%= new Date(msg.date || msg.createdAt).toLocaleString() %></td>
+              <td>
+                <strong><%= msg.name %></strong>
+                <small style="display:block;color:#666"><%= msg.email %></small>
+                <% if (msg.phone) { %><small style="display:block;color:#666"><%= msg.phone %></small><% } %>
+              </td>
+              <td>
+                <span class="badge info"><%= msg.type || 'general-inquiry' %></span>
+                <% if (msg.trackingCode) { %><small style="display:block;color:#666"><%= msg.trackingCode %></small><% } %>
+              </td>
+              <td><%= msg.subject || 'General Inquiry' %></td>
+              <td><%= msg.message %></td>
+              <td>
+                <span class="badge <%= msg.status === 'resolved' || msg.status === 'closed' ? 'ok' : (msg.status === 'responded' || msg.status === 'in-review' ? 'info' : 'warn') %>"><%= msg.status || (msg.isRead ? 'read' : 'submitted') %></span>
+                <small style="display:block;color:#666"><%= msg.isRead ? 'Read' : 'Unread' %></small>
+              </td>
+              <td>
+                <% if (msg.adminResponse) { %>
+                  <div><%= msg.adminResponse %></div>
+                  <% if (msg.adminRespondedAt) { %><small style="display:block;color:#666"><%= new Date(msg.adminRespondedAt).toLocaleString() %></small><% } %>
+                <% } else { %>
+                  <span style="color:#777">No response yet.</span>
+                <% } %>
+              </td>
+              <td class="actions">
+                <form action="/admin/contacts/update/<%= msg._id %>" method="POST" class="update-form">
+                  <select name="status">
+                    <% ['submitted','in-review','responded','resolved','closed'].forEach(function(option) { %>
+                      <option value="<%= option %>" <%= (msg.status || 'submitted') === option ? 'selected' : '' %>><%= option %></option>
+                    <% }) %>
+                  </select>
+                  <textarea name="adminResponse" rows="3" placeholder="Reply or internal response"><%= msg.adminResponse || '' %></textarea>
+                  <button class="btn btn-secondary" type="submit">Save Update</button>
+                </form>
+                <% if (!msg.isRead) { %>
+                  <form action="/admin/contacts/read/<%= msg._id %>" method="POST"><button class="btn btn-light" type="submit">Mark Read</button></form>
+                <% } %>
+                <form action="/admin/contacts/delete/<%= msg._id %>" method="POST" onsubmit="return confirm('Delete message?')"><button class="btn btn-danger" type="submit">Delete</button></form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th,td{padding:10px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top}
+th{background:#2c3e50;color:#fff}
+.actions{display:flex;gap:8px;align-items:center}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef1f5}
+.badge.ok{background:#d1f3df;color:#0a6e2a}
+.badge.warn{background:#fff4d6;color:#8c6300}
+.badge.info{background:#e1efff;color:#285e9e}
+.btn{border:none;border-radius:8px;padding:8px 12px;cursor:pointer}
+.btn-secondary{background:#607087;color:#fff}
+.btn-light{background:#edf2f8;color:#233647}
+.btn-danger{background:#d83a3a;color:#fff}
+.alert.success{background:#d7f7df;color:#196b2e;padding:10px;border-radius:8px;margin-bottom:10px}
+.alert.error{background:#ffe1e1;color:#8f2e2e;padding:10px;border-radius:8px;margin-bottom:10px}
+.empty{text-align:center;color:#777}
+.update-form{display:grid;gap:6px;min-width:220px}
+.update-form select,.update-form textarea{border:1px solid #d8e0ea;border-radius:8px;padding:8px;background:#fff}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

@@ -1,0 +1,1422 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-dashboard', user: user }) %>
+
+<%
+  const money = (value) => Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const summary = treasurySummary || {};
+  const secSummary = secretariatSummary || {};
+  const adminMetrics = adminSummary || {};
+  const adminRecent = Array.isArray(adminActivity) ? adminActivity : [];
+  const featureCardList = Array.isArray(featureCards) ? featureCards : [];
+  const featureList = Array.isArray(featureNames) ? featureNames : [];
+  const focus = dashboardFocus || {};
+  const priorityList = Array.isArray(focus.priorityItems) ? focus.priorityItems : [];
+  const focusStats = Array.isArray(focus.stats) ? focus.stats : [];
+  const recentContentList = Array.isArray(focus.recentContentItems) ? focus.recentContentItems : [];
+  const report = treasuryReport || {};
+  const showOverviewStats = !isTreasuryRole;
+  const showRoleOverviewCards = !isTreasuryRole;
+  const utilizationValue = Number(summary.budgetUtilization || 0);
+  const utilizationWidth = Math.max(0, Math.min(100, utilizationValue));
+  const buildTreasuryReportQuery = (overrides = {}) => {
+    const params = new URLSearchParams();
+    const period = Object.prototype.hasOwnProperty.call(overrides, 'period') ? overrides.period : (report.period || 'month');
+    const series = Object.prototype.hasOwnProperty.call(overrides, 'series') ? overrides.series : (report.series || 'monthly');
+    const start = Object.prototype.hasOwnProperty.call(overrides, 'start') ? overrides.start : (report.startInput || '');
+    const end = Object.prototype.hasOwnProperty.call(overrides, 'end') ? overrides.end : (report.endInput || '');
+    params.set('treasuryPeriod', period || 'month');
+    params.set('treasurySeries', series || 'monthly');
+    if ((period || '').toLowerCase() === 'custom') {
+      if (start) params.set('treasuryStart', start);
+      if (end) params.set('treasuryEnd', end);
+    }
+    return params.toString();
+  };
+%>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="dashboard-head">
+      <div>
+        <h1><%= roleLabel || 'Admin' %> Dashboard</h1>
+        <p>Role-based modules and permissions for your account.</p>
+      </div>
+      <a href="/admin/profile" class="btn btn-light">My Profile</a>
+    </div>
+
+    <% if (noFeatureAccess) { %>
+      <div class="alert alert-error">
+        No modules are enabled for this account yet. Ask Super Admin to assign permissions in `Role & Permissions`.
+      </div>
+    <% } %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error">
+        <%= error %>
+      </div>
+    <% } %>
+
+    <div class="dashboard-layout">
+      <aside class="dashboard-sidebar">
+        <div class="sidebar-card sidebar-intro sidebar-priority">
+          <span class="sidebar-eyebrow">Today's Priorities</span>
+          <h2>Start with what needs action now.</h2>
+          <div class="priority-list">
+            <% priorityList.forEach(item => { %>
+              <a href="<%= item.href %>" class="priority-row <%= item.tone %>">
+                <span class="priority-value"><%= item.value %></span>
+                <span class="priority-copy">
+                  <strong><%= item.label %></strong>
+                  <small><%= item.meta %></small>
+                </span>
+                <i class="fas fa-arrow-right"></i>
+              </a>
+            <% }) %>
+          </div>
+
+          <div class="recent-content">
+            <h3>Recently Changed Content</h3>
+            <% if (recentContentList.length === 0) { %>
+              <p class="priority-empty">No recent content changes yet.</p>
+            <% } else { %>
+              <div class="recent-content-list">
+                <% recentContentList.forEach(item => { %>
+                  <a href="<%= item.href %>" class="recent-content-row">
+                    <span class="recent-content-type"><%= item.type %></span>
+                    <span class="recent-content-copy">
+                      <strong><%= item.title %></strong>
+                      <small><%= item.meta %></small>
+                    </span>
+                  </a>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div class="sidebar-card sidebar-metrics">
+          <% focusStats.forEach(item => { %>
+            <div>
+              <span><%= item.label %></span>
+              <strong><%= item.value %></strong>
+              <small><%= item.meta %></small>
+            </div>
+          <% }) %>
+        </div>
+      </aside>
+
+      <div class="dashboard-main">
+        <% if (showOverviewStats) { %>
+          <div class="stats-grid" id="dashboard-overview">
+            <% featureCardList.forEach(card => { %>
+              <div class="stat">
+                <span><%= card.label %></span>
+                <strong><%= card.count %></strong>
+                <a href="<%= card.href %>"><%= card.action %></a>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div id="dashboard-overview" class="dashboard-anchor"></div>
+        <% } %>
+
+        <% if (showRoleOverviewCards) { %>
+          <div class="card access-card" id="dashboard-modules">
+            <h3>Available Features (<%= roleLabel || 'Admin' %>)</h3>
+            <% if (featureList.length === 0) { %>
+              <p class="muted">No access modules assigned.</p>
+            <% } else { %>
+              <div class="chip-row">
+                <% featureList.forEach(name => { %>
+                  <span class="chip"><%= name %></span>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <% if (canTreasuryOps || canSecretariatOps) { %>
+            <div class="module-links">
+              <% if (canTreasuryOps) { %>
+                <a class="module-card treasury" href="/admin/treasury">
+                  <h3><i class="fas fa-coins"></i> Treasury Hub</h3>
+                  <p>Collections, disbursements, budget control, and operational reporting.</p>
+                  <span>Open Module</span>
+                </a>
+              <% } %>
+              <% if (canSecretariatOps) { %>
+                <a class="module-card secretariat" href="/admin/secretariat">
+                  <h3><i class="fas fa-clipboard-list"></i> Secretariat Hub</h3>
+                  <p>Correspondence, meeting minutes, and action-item delivery tracking.</p>
+                  <span>Open Module</span>
+                </a>
+              <% } %>
+            </div>
+          <% } %>
+        <% } %>
+
+    <% if (isAdminRole) { %>
+      <section class="admin-command" id="dashboard-admin-ops">
+        <div class="admin-command-head">
+          <div>
+            <span class="admin-eyebrow">Admin Operations Center</span>
+            <h2>Public Services and Content Control Desk</h2>
+            <p>Focused tools for announcements, officials, services, citizen messages, and booking operations.</p>
+          </div>
+          <div class="admin-health">
+            <small>Action Queue</small>
+            <strong id="adminActionQueue"><%= Number(adminMetrics.actionQueue || 0) %></strong>
+          </div>
+        </div>
+
+        <div class="admin-kpis">
+          <article class="admin-kpi">
+            <span>Total Content Records</span>
+            <strong><%= Number(adminMetrics.contentCount || 0) %></strong>
+            <small>Announcements + Officials + Services</small>
+          </article>
+          <article class="admin-kpi">
+            <span>Unread Messages</span>
+            <strong><%= Number(adminMetrics.unreadCount || 0) %></strong>
+            <small>Unread Rate: <%= Number(adminMetrics.unreadRate || 0).toFixed(1) %>%</small>
+          </article>
+          <article class="admin-kpi">
+            <span>Pending Bookings</span>
+            <strong><%= Number(adminMetrics.pendingBookingCount || 0) %></strong>
+            <small>Total Booking Requests: <%= Number(adminMetrics.bookingTotal || 0) %></small>
+          </article>
+          <article class="admin-kpi">
+            <span>Booking Processing</span>
+            <strong><%= Number(adminMetrics.bookingProcessingRate || 0).toFixed(1) %>%</strong>
+            <small>Approved + Completed progress</small>
+          </article>
+        </div>
+
+        <div class="admin-panels">
+          <article class="card admin-panel is-expanded" data-collapsible-panel>
+            <div class="admin-panel-head">
+              <h3>Content Management</h3>
+              <button type="button" class="panel-toggle" data-panel-toggle aria-expanded="true">
+                <span class="toggle-label">Minimize</span>
+                <i class="fas fa-minus"></i>
+              </button>
+            </div>
+            <div class="admin-panel-body" data-panel-body>
+              <div class="admin-actions">
+                <a href="/admin/announcements" class="admin-action">Manage Announcements</a>
+                <a href="/admin/officials" class="admin-action">Manage Officials</a>
+                <a href="/admin/services" class="admin-action">Manage Services</a>
+                <a href="/admin/announcements/new" class="admin-action">Create Announcement</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card admin-panel is-expanded" data-collapsible-panel>
+            <div class="admin-panel-head">
+              <h3>Citizen Service Desk</h3>
+              <button type="button" class="panel-toggle" data-panel-toggle aria-expanded="true">
+                <span class="toggle-label">Minimize</span>
+                <i class="fas fa-minus"></i>
+              </button>
+            </div>
+            <div class="admin-panel-body" data-panel-body>
+              <div class="admin-actions">
+                <a href="/admin/contacts" class="admin-action">Open Contact Inbox</a>
+                <a href="/admin/bookings" class="admin-action">Review Booking Requests</a>
+                <a href="/admin/bookings/new" class="admin-action">Create Booking</a>
+                <a href="/admin/bookings/export/csv" class="admin-action">Export Booking CSV</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="card admin-panel is-expanded" data-collapsible-panel>
+            <div class="admin-panel-head">
+              <h3>Recent Admin Activity</h3>
+              <button type="button" class="panel-toggle" data-panel-toggle aria-expanded="true">
+                <span class="toggle-label">Minimize</span>
+                <i class="fas fa-minus"></i>
+              </button>
+            </div>
+            <div class="admin-panel-body" data-panel-body>
+              <ul class="admin-activity">
+                <% if (adminRecent.length === 0) { %>
+                  <li class="empty">No recent admin activity yet.</li>
+                <% } %>
+                <% adminRecent.forEach(item => { %>
+                  <li>
+                    <span class="type"><%= item.type %></span>
+                    <div>
+                      <strong><%= item.title %></strong>
+                      <small><%= item.meta %></small>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <div class="admin-feature-strip">
+          <span>Announcement Publishing</span>
+          <span>Officials Directory Updates</span>
+          <span>Service Catalog Management</span>
+          <span>Citizen Message Triage</span>
+          <span>Facility Booking Review</span>
+          <span>Booking CSV Reports</span>
+          <span>Module Access Overview</span>
+          <span>Priority Queue Tracking</span>
+          <span>Profile and Security Settings</span>
+          <span>Live Operations Dashboard</span>
+        </div>
+      </section>
+    <% } %>
+
+    <% if (canTreasuryOps) { %>
+      <section class="treasury-command" id="dashboard-treasury" data-live-query="<%= buildTreasuryReportQuery() %>">
+        <div class="treasury-header">
+          <div>
+            <span class="eyebrow">Treasury Command Center</span>
+            <h2>Financial Operations Overview</h2>
+            <p>Advanced monitoring for collections, disbursements, budgets, and operational risk.</p>
+          </div>
+          <div id="dashStatusCard" class="health-chip <%= summary.healthLevel || 'stable' %>">
+            <small>Treasury Status</small>
+            <strong id="dashStatusLabel"><%= summary.statusLabel || 'Stable' %></strong>
+            <span id="dashStatusNote" class="health-note"><%= summary.statusNote || 'Treasury operations are in good standing.' %></span>
+          </div>
+        </div>
+
+        <div class="treasury-report-toolbar">
+          <div class="report-period-copy">
+            <span class="report-label">Active Reporting Period</span>
+            <strong><%= report.activeLabel || 'This Month' %></strong>
+            <small>Trend view: <%= report.seriesLabel || 'Monthly' %> reporting</small>
+          </div>
+          <div class="report-preset-row">
+            <% [
+              { key: 'today', label: 'Today' },
+              { key: 'week', label: 'This Week' },
+              { key: 'month', label: 'This Month' },
+              { key: 'quarter', label: 'This Quarter' },
+              { key: 'year', label: 'This Year' }
+            ].forEach((item) => { %>
+              <a
+                href="/admin/dashboard?<%= buildTreasuryReportQuery({ period: item.key }) %>#dashboard-treasury"
+                class="report-chip <%= report.period === item.key ? 'active' : '' %>">
+                <%= item.label %>
+              </a>
+            <% }) %>
+          </div>
+          <form action="/admin/dashboard#dashboard-treasury" method="GET" class="report-range-form">
+            <input type="hidden" name="treasuryPeriod" value="custom">
+            <input type="hidden" name="treasurySeries" value="<%= report.series || 'monthly' %>">
+            <label>
+              <span>Start</span>
+              <input type="date" name="treasuryStart" value="<%= report.startInput || '' %>">
+            </label>
+            <label>
+              <span>End</span>
+              <input type="date" name="treasuryEnd" value="<%= report.endInput || '' %>">
+            </label>
+            <button type="submit" class="btn btn-mini btn-light report-apply-btn">Apply Range</button>
+          </form>
+          <div class="report-series-row">
+            <% ['monthly', 'quarterly', 'yearly'].forEach((seriesMode) => { %>
+              <a
+                href="/admin/dashboard?<%= buildTreasuryReportQuery({ series: seriesMode }) %>#dashboard-treasury"
+                class="report-chip secondary <%= (report.series || 'monthly') === seriesMode ? 'active' : '' %>">
+                <%= seriesMode.charAt(0).toUpperCase() + seriesMode.slice(1) %>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+
+        <div class="live-sync-bar">
+          <span id="dashLiveDot" class="live-dot"></span>
+          <strong id="dashLiveText">Live timeline active</strong>
+          <small id="dashLiveTime">Syncing treasury feed...</small>
+          <button type="button" id="dashLiveToggle" class="btn btn-mini btn-live">Pause</button>
+        </div>
+
+        <div class="treasury-kpis">
+          <article class="kpi-card">
+            <span>Net Balance</span>
+            <strong id="dashNetBalance" class="<%= Number(summary.netBalance || 0) < 0 ? 'negative' : '' %>">PHP <%= money(summary.netBalance || 0) %></strong>
+            <small>This month: <%= Number(summary.thisMonthNet || 0) >= 0 ? '+' : '' %>PHP <%= money(summary.thisMonthNet || 0) %></small>
+          </article>
+          <article class="kpi-card">
+            <span>Budget Utilization</span>
+            <strong id="dashBudgetUtilization"><%= utilizationValue.toFixed(1) %>%</strong>
+            <div class="meter">
+              <span id="dashBudgetBar" class="<%= summary.utilizationLevel || 'normal' %>" style="width:<%= utilizationWidth %>%"></span>
+            </div>
+            <small>Allocated: PHP <%= money(summary.budgetsTotal || 0) %></small>
+          </article>
+          <article class="kpi-card">
+            <span>Pending + Draft</span>
+            <strong id="dashPendingCount"><%= summary.pendingCount || 0 %></strong>
+            <small>Overdue: <span id="dashOverdueCount"><%= summary.overdueCount || 0 %></span></small>
+          </article>
+          <article class="kpi-card">
+            <span>Approval Completion</span>
+            <strong id="dashApprovalCompletion"><%= Number(summary.approvalRate || 0).toFixed(1) %>%</strong>
+            <small>Approved + Completed records</small>
+          </article>
+        </div>
+
+        <div class="treasury-focus-note">
+          <div>
+            <strong>Dashboard focus only</strong>
+            <span>Detailed ledgers, cashflow breakdowns, budget lines, and reporting tools now live in the Treasury Hub.</span>
+          </div>
+          <a href="/admin/treasury" class="btn btn-light treasury-focus-btn">Open Treasury Hub</a>
+        </div>
+
+        <div class="treasury-panels">
+          <article class="card panel">
+            <h3>Quick Actions</h3>
+            <div class="action-grid">
+              <a href="/admin/treasury" class="action-btn">Open Treasury Hub</a>
+              <a href="/admin/treasury#section-collections" class="action-btn">Record Collections</a>
+              <a href="/admin/treasury#section-disbursements" class="action-btn">Record Disbursements</a>
+              <a href="/admin/treasury#queue-board" class="action-btn">Review Due Queue</a>
+              <a href="/admin/treasury/export/csv" class="action-btn">Export Treasury CSV</a>
+              <% if (canBookings) { %>
+                <a href="/admin/bookings?status=pending" class="action-btn">Pending Bookings</a>
+              <% } %>
+            </div>
+          </article>
+
+          <article class="card panel">
+            <h3>Risk & Due Alerts</h3>
+            <div class="status-row">
+              <span class="status-chip draft">Draft <span id="dashStatusDraft"><%= (summary.statusCounts && summary.statusCounts.draft) || 0 %></span></span>
+              <span class="status-chip pending">Pending <span id="dashStatusPending"><%= (summary.statusCounts && summary.statusCounts.pending) || 0 %></span></span>
+              <span class="status-chip approved">Approved <span id="dashStatusApproved"><%= (summary.statusCounts && summary.statusCounts.approved) || 0 %></span></span>
+              <span class="status-chip completed">Completed <span id="dashStatusCompleted"><%= (summary.statusCounts && summary.statusCounts.completed) || 0 %></span></span>
+            </div>
+            <ul class="compact-list">
+              <% if (summary.overBudget) { %>
+                <li>Budget threshold exceeded. Review disbursements now.</li>
+              <% } %>
+              <% if ((summary.overdueCount || 0) > 0) { %>
+                <li><%= summary.overdueCount %> treasury records are past due date.</li>
+              <% } %>
+              <% if (!summary.overBudget && (summary.overdueCount || 0) === 0 && (summary.pendingCount || 0) <= 2) { %>
+                <li>Risk level is stable. Keep entries updated.</li>
+              <% } %>
+            </ul>
+            <h4>Due in 7 Days</h4>
+            <ul class="compact-list">
+              <% if (!summary.dueSoonEntries || summary.dueSoonEntries.length === 0) { %>
+                <li>No upcoming due entries.</li>
+              <% } %>
+              <% (summary.dueSoonEntries || []).forEach(item => { %>
+                <li>
+                  <strong><%= item.title || 'Untitled' %></strong>
+                  <small><%= item.sectionLabel %> - <%= item.entryDate ? new Date(item.entryDate).toLocaleDateString() : 'No date' %></small>
+                </li>
+              <% }) %>
+            </ul>
+          </article>
+
+        </div>
+
+        <article class="card panel full-width">
+          <h3>Recent Treasury Activity</h3>
+          <ul id="dashboardTreasuryActivityList" class="activity-list">
+            <% if (!summary.recentEntries || summary.recentEntries.length === 0) { %>
+              <li class="empty">No treasury activity yet.</li>
+            <% } %>
+            <% (summary.recentEntries || []).forEach(entry => { %>
+              <li>
+                <div>
+                  <strong><%= entry.title || 'Untitled' %></strong>
+                  <small><%= entry.sectionLabel %> - <%= entry.party || 'N/A' %> - <%= entry.entryDate ? new Date(entry.entryDate).toLocaleDateString() : (entry.createdAt ? new Date(entry.createdAt).toLocaleDateString() : 'No date') %></small>
+                </div>
+                <div class="right">
+                  <span class="status-chip <%= entry.status || 'draft' %>"><%= entry.status || 'draft' %></span>
+                  <strong class="<%= Number(entry.amountValue || entry.amount || 0) < 0 ? 'negative' : '' %>">PHP <%= money(entry.amountValue || entry.amount || 0) %></strong>
+                </div>
+              </li>
+            <% }) %>
+          </ul>
+        </article>
+
+      </section>
+    <% } %>
+
+    <% if (canSecretariatOps) { %>
+      <section class="secretariat-command" id="dashboard-secretariat">
+        <div class="sec-header">
+          <div>
+            <span class="sec-eyebrow">Secretary Command Center</span>
+            <h2>Administrative Coordination and Workflow Desk</h2>
+            <p>Live operations for correspondence, meetings, action-items, and announcement coordination.</p>
+          </div>
+          <div class="sec-health">
+            <small>Completion Rate</small>
+            <strong id="secCompletionRate"><%= Number(secSummary.completionRate || 0).toFixed(1) %>%</strong>
+          </div>
+        </div>
+
+        <div class="sec-live-bar">
+          <span id="secLiveDot" class="sec-live-dot"></span>
+          <strong id="secLiveText">Live secretary feed active</strong>
+          <small id="secLiveTime">Syncing workflow data...</small>
+          <button type="button" id="secLiveToggle" class="btn btn-mini btn-sec-live">Pause</button>
+        </div>
+
+        <div class="sec-kpis">
+          <article class="sec-kpi anim-card">
+            <span>Total Secretariat Items</span>
+            <strong id="secTotalItems"><%= secSummary.totalItems || 0 %></strong>
+            <small>All correspondence, meetings, and action items</small>
+          </article>
+          <article class="sec-kpi anim-card">
+            <span>Pending Workflow</span>
+            <strong id="secPendingItems"><%= secSummary.pendingItems || 0 %></strong>
+            <small>Draft + Pending + In-progress</small>
+          </article>
+          <article class="sec-kpi anim-card">
+            <span>Overdue Deadlines</span>
+            <strong id="secOverdueItems"><%= secSummary.overdueItems || 0 %></strong>
+            <small>Items beyond target date</small>
+          </article>
+          <article class="sec-kpi anim-card">
+            <span>Inbox Response Rate</span>
+            <strong id="secResponseRate"><%= Number(secSummary.responseRate || 0).toFixed(1) %>%</strong>
+            <small>Unread: <span id="secUnreadContacts"><%= secSummary.unreadContacts || 0 %></span></small>
+          </article>
+        </div>
+
+        <div class="sec-panels">
+          <article class="card sec-panel anim-card">
+            <h3>Quick Actions</h3>
+            <div class="sec-action-grid">
+              <a href="/admin/secretariat" class="sec-action-btn">Open Secretariat Hub</a>
+              <a href="/admin/announcements/new" class="sec-action-btn">Create Announcement</a>
+              <a href="/admin/contacts" class="sec-action-btn">Review Messages</a>
+              <a href="/admin/officials" class="sec-action-btn">Manage Officials</a>
+            </div>
+          </article>
+
+          <article class="card sec-panel anim-card">
+            <h3>Workflow Status Board</h3>
+            <div class="sec-status-row">
+              <span class="sec-chip draft">Draft <b id="secStatusDraft"><%= (secSummary.statusBreakdown && secSummary.statusBreakdown.draft) || 0 %></b></span>
+              <span class="sec-chip pending">Pending <b id="secStatusPending"><%= (secSummary.statusBreakdown && secSummary.statusBreakdown.pending) || 0 %></b></span>
+              <span class="sec-chip progress">In-progress <b id="secStatusProgress"><%= (secSummary.statusBreakdown && secSummary.statusBreakdown['in-progress']) || 0 %></b></span>
+              <span class="sec-chip done">Completed <b id="secStatusCompleted"><%= (secSummary.statusBreakdown && secSummary.statusBreakdown.completed) || 0 %></b></span>
+              <span class="sec-chip archived">Archived <b id="secStatusArchived"><%= (secSummary.statusBreakdown && secSummary.statusBreakdown.archived) || 0 %></b></span>
+            </div>
+            <p class="sec-note">Top Assignee: <strong id="secTopAssignee"><%= (secSummary.topAssignee && secSummary.topAssignee.name) || 'N/A' %></strong> (<span id="secTopAssigneeCount"><%= (secSummary.topAssignee && secSummary.topAssignee.count) || 0 %></span> tasks)</p>
+          </article>
+
+          <article class="card sec-panel anim-card">
+            <h3>Schedule and Deadlines</h3>
+            <h4>Due in 7 Days</h4>
+            <ul id="secDueSoonList" class="sec-list">
+              <% if (!secSummary.dueSoonItems || secSummary.dueSoonItems.length === 0) { %>
+                <li class="empty">No upcoming deadlines.</li>
+              <% } %>
+              <% (secSummary.dueSoonItems || []).slice(0, 4).forEach(item => { %>
+                <li>
+                  <strong><%= item.title || 'Untitled' %></strong>
+                  <small><%= item.sectionLabel || item.section %> - <%= item.parsedDate ? new Date(item.parsedDate).toLocaleDateString() : (item.targetDate || 'No date') %></small>
+                </li>
+              <% }) %>
+            </ul>
+            <h4>Upcoming Meetings</h4>
+            <ul id="secMeetingList" class="sec-list">
+              <% if (!secSummary.upcomingMeetings || secSummary.upcomingMeetings.length === 0) { %>
+                <li class="empty">No scheduled meetings.</li>
+              <% } %>
+              <% (secSummary.upcomingMeetings || []).slice(0, 4).forEach(item => { %>
+                <li>
+                  <strong><%= item.title || 'Meeting' %></strong>
+                  <small><%= item.parsedDate ? new Date(item.parsedDate).toLocaleDateString() : (item.targetDate || 'No date') %> - <%= item.assignedTo || 'No assignee' %></small>
+                </li>
+              <% }) %>
+            </ul>
+          </article>
+        </div>
+
+        <div class="sec-panels sec-bottom">
+          <article class="card sec-panel anim-card">
+            <h3>Monthly Secretariat Throughput</h3>
+            <%
+              let secMax = 1;
+              (secSummary.monthlySeries || []).forEach((row) => {
+                secMax = Math.max(secMax, Number(row.correspondence || 0), Number(row.meetings || 0), Number(row.actionItems || 0));
+              });
+            %>
+            <div class="sec-trend">
+              <% (secSummary.monthlySeries || []).forEach(row => { %>
+                <div class="sec-trend-row">
+                  <span><%= row.label %></span>
+                  <div class="sec-bars">
+                    <i class="bar correspondence" style="width:<%= ((Number(row.correspondence || 0) / secMax) * 100).toFixed(1) %>%"></i>
+                    <i class="bar meetings" style="width:<%= ((Number(row.meetings || 0) / secMax) * 100).toFixed(1) %>%"></i>
+                    <i class="bar actions" style="width:<%= ((Number(row.actionItems || 0) / secMax) * 100).toFixed(1) %>%"></i>
+                  </div>
+                  <small>C:<%= row.correspondence || 0 %> M:<%= row.meetings || 0 %> A:<%= row.actionItems || 0 %></small>
+                </div>
+              <% }) %>
+            </div>
+          </article>
+
+          <article class="card sec-panel anim-card">
+            <h3>Recent Secretariat Activity</h3>
+            <ul id="secRecentList" class="sec-activity">
+              <% if (!secSummary.recentItems || secSummary.recentItems.length === 0) { %>
+                <li class="empty">No secretariat activity yet.</li>
+              <% } %>
+              <% (secSummary.recentItems || []).slice(0, 6).forEach(item => { %>
+                <li>
+                  <div>
+                    <strong><%= item.title || 'Untitled' %></strong>
+                    <small><%= item.sectionLabel || item.section %> - <%= item.assignee || item.assignedTo || 'Unassigned' %> - <%= item.parsedDate ? new Date(item.parsedDate).toLocaleDateString() : (item.targetDate || 'No date') %></small>
+                  </div>
+                  <span class="sec-badge <%= item.status || 'draft' %>"><%= item.status || 'draft' %></span>
+                </li>
+              <% }) %>
+            </ul>
+          </article>
+        </div>
+
+        <% if (isSecretaryRole) { %>
+          <div class="sec-feature-strip">
+            <span>Live Inbox Monitoring</span>
+            <span>Deadline Tracker</span>
+            <span>Meeting Coordinator</span>
+            <span>Action Item Queue</span>
+            <span>Announcement Publishing Link</span>
+            <span>Response Rate Meter</span>
+            <span>Assignee Workload Insight</span>
+            <span>Monthly Throughput Board</span>
+            <span>Workflow Stage Monitor</span>
+            <span>Real-time Activity Timeline</span>
+          </div>
+        <% } %>
+      </section>
+    <% } %>
+
+    <div class="grid-3" id="dashboard-activity">
+      <% if (canAnnouncements) { %>
+        <div class="card">
+          <h3>Recent Announcements</h3>
+          <ul>
+            <% if (!recentAnnouncements || recentAnnouncements.length === 0) { %>
+              <li>No announcements yet.</li>
+            <% } %>
+            <% (recentAnnouncements || []).forEach(ann => { %>
+              <li>
+                <strong><%= ann.title %></strong>
+                <span><%= new Date(ann.date || ann.createdAt).toLocaleDateString() %></span>
+              </li>
+            <% }) %>
+          </ul>
+          <a href="/admin/announcements" class="card-link">Open Announcements</a>
+        </div>
+      <% } %>
+
+      <% if (canContacts) { %>
+        <div class="card">
+          <h3>Recent Contact Messages</h3>
+          <ul>
+            <% if (!recentContacts || recentContacts.length === 0) { %>
+              <li>No messages yet.</li>
+            <% } %>
+            <% (recentContacts || []).forEach(contact => { %>
+              <li>
+                <strong><%= contact.name %></strong>
+                <span><%= new Date(contact.date || contact.createdAt).toLocaleDateString() %></span>
+                <small><%= (contact.message || '').substring(0, 70) %>...</small>
+              </li>
+            <% }) %>
+          </ul>
+          <a href="/admin/contacts" class="card-link">Open Messages</a>
+        </div>
+      <% } %>
+
+      <% if (canBookings) { %>
+        <div class="card">
+          <h3>Recent Booking Requests</h3>
+          <ul>
+            <% if (!recentBookings || recentBookings.length === 0) { %>
+              <li>No booking requests yet.</li>
+            <% } %>
+            <% (recentBookings || []).forEach(booking => { %>
+              <li>
+                <strong><%= booking.fullName %></strong>
+                <span><%= booking.facilityType === 'vehicle' ? 'Vehicle' : 'Basketball Gym' %> - <%= new Date(booking.bookingDate).toLocaleDateString() %></span>
+                <small><%= booking.startTime %> - <%= booking.endTime %> (<%= booking.status %>)</small>
+              </li>
+            <% }) %>
+          </ul>
+          <a href="/admin/bookings" class="card-link">Open Booking Manager</a>
+        </div>
+      <% } %>
+
+      <% if (canTreasuryOps) { %>
+        <div class="card">
+          <h3>Treasury Overview</h3>
+          <ul>
+            <li><strong>Collections:</strong> <%= (treasuryData && treasuryData.collections ? treasuryData.collections.length : 0) %></li>
+            <li><strong>Disbursements:</strong> <%= (treasuryData && treasuryData.disbursements ? treasuryData.disbursements.length : 0) %></li>
+            <li><strong>Budgets:</strong> <%= (treasuryData && treasuryData.budgets ? treasuryData.budgets.length : 0) %></li>
+            <li><strong>Approval Rate:</strong> <%= Number(summary.approvalRate || 0).toFixed(1) %>%</li>
+          </ul>
+          <a href="/admin/treasury" class="card-link">Manage Treasury Records</a>
+        </div>
+      <% } %>
+
+      <% if (canSecretariatOps) { %>
+        <div class="card">
+          <h3>Secretariat Overview</h3>
+          <ul>
+            <li><strong>Correspondence:</strong> <%= (secretariatData && secretariatData.correspondence ? secretariatData.correspondence.length : 0) %></li>
+            <li><strong>Meetings:</strong> <%= (secretariatData && secretariatData.meetings ? secretariatData.meetings.length : 0) %></li>
+            <li><strong>Action Items:</strong> <%= (secretariatData && secretariatData.actionItems ? secretariatData.actionItems.length : 0) %></li>
+          </ul>
+          <a href="/admin/secretariat" class="card-link">Manage Secretariat Hub</a>
+        </div>
+      <% } %>
+    </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page{
+  --sec-bg-1:#11283f;
+  --sec-bg-2:#1b3b5e;
+  --sec-bg-3:#2a537c;
+  --sec-accent:#8dd7ff;
+  --sec-accent-2:#9cf0ca;
+  --sec-text:#f5fbff;
+  --sec-muted:#d7e9f8;
+  background:
+    radial-gradient(circle at 14% 16%, rgba(95,178,255,.18), transparent 26%),
+    radial-gradient(circle at 83% 8%, rgba(96,230,182,.14), transparent 25%),
+    radial-gradient(circle at 78% 77%, rgba(255,200,126,.16), transparent 24%),
+    linear-gradient(160deg,#d8e6f5 0%,#ccdeef 42%,#d9e8f7 100%);
+  min-height:100vh;
+  padding:18px 0;
+  position:relative;
+  overflow:hidden;
+}
+.admin-page::before,.admin-page::after{
+  content:"";
+  position:absolute;
+  width:420px;
+  height:420px;
+  border-radius:50%;
+  pointer-events:none;
+  filter:blur(2px);
+  opacity:.34;
+  animation:floatSoft 16s ease-in-out infinite;
+}
+.admin-page::before{
+  top:-160px;
+  right:-110px;
+  background:radial-gradient(circle,#88d8ff 0%,rgba(136,216,255,.1) 56%,transparent 72%);
+}
+.admin-page::after{
+  left:-120px;
+  bottom:-180px;
+  animation-delay:4s;
+  background:radial-gradient(circle,#98efc9 0%,rgba(152,239,201,.12) 54%,transparent 72%);
+}
+.admin-page > .container{position:relative;z-index:2}
+header,main{border-top:none!important;border-bottom:none!important}
+.dashboard-layout{display:grid;grid-template-columns:264px minmax(0,1fr);gap:14px;align-items:start}
+.dashboard-sidebar{position:sticky;top:82px;display:grid;gap:10px}
+.sidebar-card{background:rgba(255,255,255,.82);border:1px solid rgba(180,205,228,.55);border-radius:16px;padding:14px;box-shadow:0 12px 24px rgba(20,43,66,.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sidebar-eyebrow{display:inline-block;padding:5px 8px;border-radius:999px;background:#eef5fd;color:#35506d;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.sidebar-intro h2{margin:4px 0 8px;font-size:1.28rem;line-height:1.18;color:#213b55}
+.sidebar-intro p{margin:0;color:#5d7085;font-size:.92rem;line-height:1.55}
+.sidebar-priority{display:grid;gap:12px}
+.priority-list{display:grid;gap:8px}
+.priority-row{display:flex;align-items:flex-start;gap:10px;padding:10px 11px;border-radius:12px;border:1px solid #d9e6f2;background:#f8fbff;color:#24415c;text-decoration:none}
+.priority-row:hover{transform:translateY(-1px);box-shadow:0 10px 18px rgba(24,44,64,.07)}
+.priority-row i{margin-left:auto;color:#8aa0b7;align-self:center}
+.priority-value{display:inline-flex;align-items:center;justify-content:center;min-width:56px;padding:6px 10px;border-radius:999px;background:#e8f0fa;color:#22405a;font-size:.82rem;font-weight:800;line-height:1}
+.priority-copy{display:grid;gap:2px;min-width:0}
+.priority-copy strong{color:#20384f;font-size:.92rem;line-height:1.25}
+.priority-copy small{color:#647a8f;font-size:.8rem;line-height:1.45}
+.priority-row.warning .priority-value{background:#fff1cc;color:#8a6200}
+.priority-row.info .priority-value{background:#dff1ff;color:#155a88}
+.priority-row.danger .priority-value{background:#ffe2de;color:#9a221d}
+.priority-row.success .priority-value{background:#daf3df;color:#136a2e}
+.recent-content{display:grid;gap:8px}
+.recent-content h3{margin:0;color:#28425d;font-size:.96rem}
+.recent-content-list{display:grid;gap:7px}
+.recent-content-row{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid #e5edf5;color:#29455f;text-decoration:none}
+.recent-content-row:first-child{border-top:none;padding-top:0}
+.recent-content-type{display:inline-flex;align-items:center;justify-content:center;min-width:86px;padding:4px 8px;border-radius:999px;background:#edf4fb;color:#395673;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.recent-content-copy{display:grid;gap:2px;min-width:0}
+.recent-content-copy strong{font-size:.87rem;color:#20384f;line-height:1.3}
+.recent-content-copy small{font-size:.78rem;color:#71879c}
+.priority-empty{margin:0;color:#657d94;font-size:.86rem}
+.sidebar-nav{display:grid;gap:6px}
+.sidebar-nav a{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.74);border:1px solid #d8e4f0;color:#28435d;text-decoration:none;font-weight:700;font-size:.92rem}
+.sidebar-nav a:hover{transform:translateX(3px);background:#f7fbff;border-color:#e67e22;color:#1d344b}
+.sidebar-nav i{width:18px;text-align:center;color:#e67e22}
+.sidebar-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sidebar-metrics div{padding:10px;border-radius:12px;background:#fff;border:1px solid #e0e8f2}
+.sidebar-metrics span{display:block;color:#647b93;font-size:.88rem}
+.sidebar-metrics strong{display:block;margin-top:4px;font-size:1.32rem;color:#213a55}
+.sidebar-metrics small{display:block;margin-top:4px;color:#6f859a;font-size:.76rem;line-height:1.4}
+.dashboard-main{display:grid;gap:12px}
+.dashboard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.dashboard-head p{margin:3px 0 0;color:#5c6b80;font-size:.95rem}
+.dashboard-head h1{margin:0;font-size:clamp(1.85rem,2.3vw,2.35rem);line-height:1.08}
+.admin-command{
+  background:linear-gradient(145deg,rgba(255,255,255,.76) 0%,rgba(244,250,255,.74) 46%,rgba(234,246,255,.74) 100%);
+  border:1px solid rgba(167,200,230,.5);
+  border-radius:14px;
+  padding:14px;
+  margin-bottom:12px;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  box-shadow:0 12px 22px rgba(20,43,66,.10);
+}
+.admin-command-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.admin-eyebrow{font-size:.82rem;text-transform:uppercase;letter-spacing:.1em;color:#416481;font-weight:700}
+.admin-command-head h2{margin:2px 0 6px;color:#243f58;font-size:1.48rem;line-height:1.15}
+.admin-command-head p{margin:0;color:#5b738a;font-size:.94rem;line-height:1.5}
+.admin-health{min-width:142px;background:#fff;border:1px solid #d5e1ee;border-radius:10px;padding:8px 10px}
+.admin-health small{display:block;color:#617d98;font-size:.84rem}
+.admin-health strong{display:block;font-size:1.32rem;color:#223b55}
+.admin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:8px}
+.admin-kpi{background:#fff;border:1px solid #d8e3ef;border-radius:10px;padding:10px}
+.admin-kpi span{display:block;color:#60798f;font-size:.95rem}
+.admin-kpi strong{display:block;font-size:1.32rem;color:#26445f;margin:4px 0}
+.admin-kpi small{color:#71889d}
+.admin-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;align-items:start}
+.admin-panel{border:1px solid #d8e3ef;background:#fff;height:fit-content}
+.admin-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.admin-panel h3{margin:0;color:#2b465f;font-size:1.08rem;line-height:1.25}
+.panel-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid #d6e2ef;background:#f5f9fd;color:#36536f;font-size:.78rem;font-weight:800;cursor:pointer}
+.panel-toggle:hover{background:#edf4fb;border-color:#c7d8e8}
+.panel-toggle i{font-size:.74rem}
+.admin-panel-body{display:block}
+.admin-panel.is-collapsed .admin-panel-head{margin-bottom:0}
+.admin-panel.is-collapsed .admin-panel-body{display:none}
+.admin-actions{display:grid;gap:6px}
+.admin-action{display:block;padding:9px;border-radius:8px;background:#edf5fd;border:1px solid #d4e3f2;color:#2f5474;text-decoration:none;font-weight:700;font-size:.9rem}
+.admin-action:hover{background:#e4effb}
+.admin-activity{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.admin-activity li{display:flex;gap:8px;align-items:flex-start;background:#f5f9fe;border:1px solid #dde8f4;border-radius:9px;padding:8px}
+.admin-activity .type{display:inline-block;min-width:74px;text-align:center;padding:4px 8px;border-radius:999px;background:#ddeaf8;color:#2b4d6b;font-size:.78rem;font-weight:700}
+.admin-activity strong{display:block;color:#29465f}
+.admin-activity small{display:block;color:#6a8299}
+.admin-activity .empty{justify-content:center;color:#71889f}
+.admin-feature-strip{display:flex;flex-wrap:wrap;gap:7px}
+.admin-feature-strip span{padding:5px 8px;border-radius:999px;background:#fff;border:1px solid #d6e4f2;color:#3d5a74;font-size:.8rem}
+.treasury-command{background:linear-gradient(155deg,rgba(17,37,61,.95) 0%,rgba(24,55,84,.95) 54%,rgba(40,73,104,.95) 100%);border-radius:16px;padding:18px;color:#fff;margin-bottom:14px;box-shadow:0 16px 30px rgba(17,33,49,.26);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.treasury-header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.treasury-header h2{margin:2px 0 8px;font-size:1.72rem;color:#ffffff!important;letter-spacing:.01em;line-height:1.2}
+.treasury-header p{margin:0;color:#e6f0fb!important}
+.eyebrow{font-size:.82rem;text-transform:uppercase;letter-spacing:.1em;color:#b7d7fb;font-weight:700}
+.health-chip{min-width:145px;border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28)}
+.treasury-report-toolbar{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-bottom:12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+.report-period-copy{display:grid;gap:4px}
+.report-label{font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#b8d4f2}
+.report-period-copy strong{font-size:1.05rem;color:#fff}
+.report-period-copy small{color:#d2e2f5}
+.report-preset-row,.report-series-row{display:flex;flex-wrap:wrap;gap:7px}
+.report-range-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.report-range-form label{display:flex;flex-direction:column;gap:5px;color:#eaf3ff;font-size:.84rem;font-weight:700}
+.report-range-form input{border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.14);color:#fff}
+.report-range-form input::-webkit-calendar-picker-indicator{filter:invert(1)}
+.report-chip{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:999px;text-decoration:none;font-size:.8rem;font-weight:800;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#eef5ff}
+.report-chip:hover{background:rgba(255,255,255,.2)}
+.report-chip.active{background:#f39c12;border-color:#f7bc62;color:#fff}
+.report-chip.secondary.active{background:#2c6aa0;border-color:#6fa8d9}
+.report-apply-btn{height:40px}
+.live-sync-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 10px;margin-bottom:12px}
+.live-dot{width:10px;height:10px;border-radius:50%;background:#4fd28a;box-shadow:0 0 0 4px rgba(79,210,138,.2)}
+.live-dot.paused{background:#f0b34b;box-shadow:0 0 0 4px rgba(240,179,75,.2)}
+.live-dot.error{background:#ff7b7b;box-shadow:0 0 0 4px rgba(255,123,123,.2)}
+.live-sync-bar small{color:#d2e2f5}
+.health-chip small{display:block;font-size:.82rem;opacity:.9}
+.health-chip strong{display:block;font-size:1.28rem;color:#fff;line-height:1.2}
+.health-note{display:block;margin-top:6px;color:#e1eefc;font-size:.8rem;line-height:1.45;max-width:220px}
+.health-chip.excellent{background:rgba(37,185,116,.18);border-color:rgba(62,214,140,.45)}
+.health-chip.stable{background:rgba(69,130,255,.2);border-color:rgba(132,173,255,.42)}
+.health-chip.watch{background:rgba(255,199,68,.2);border-color:rgba(255,224,133,.45)}
+.health-chip.critical{background:rgba(247,95,95,.2);border-color:rgba(255,144,144,.48)}
+.health-chip.no-data{background:rgba(176,193,212,.18);border-color:rgba(208,221,235,.38)}
+.treasury-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.kpi-card{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:12px;padding:12px}
+.kpi-card span{display:block;font-size:.95rem;color:#e6f0fb}
+.kpi-card strong{display:block;font-size:1.42rem;margin:6px 0;color:#ffffff}
+.kpi-card small{color:#dce9fa}
+.treasury-focus-note{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+.treasury-focus-note strong{display:block;color:#fff;font-size:.96rem}
+.treasury-focus-note span{display:block;margin-top:4px;color:#dce9fa;font-size:.84rem;line-height:1.5}
+.treasury-focus-btn{white-space:nowrap}
+.meter{height:8px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden;margin:7px 0}
+.meter span{display:block;height:100%;border-radius:999px;background:#70c2ff}
+.meter span.low{background:#6ccf89}
+.meter span.normal{background:#70c2ff}
+.meter span.high{background:#f1c460}
+.meter span.over{background:#f16d6d}
+.treasury-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:10px}
+.panel{border-radius:12px}
+.treasury-command .panel{background:rgba(10,24,40,.52);border:1px solid rgba(255,255,255,.22);color:#fff}
+.treasury-command .panel h3{margin:0 0 10px;color:#ffffff!important;font-size:1.22rem;line-height:1.3}
+.treasury-command .panel h4{margin:12px 0 8px;font-size:1rem;color:#e3efff!important}
+.action-grid{display:grid;grid-template-columns:1fr;gap:7px}
+.action-btn{display:block;padding:10px;border-radius:9px;text-decoration:none;color:#f7fbff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);font-weight:700}
+.action-btn:hover{background:rgba(255,255,255,.28)}
+.status-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.status-chip{display:inline-block;border-radius:999px;padding:5px 10px;font-size:.82rem;font-weight:700;text-transform:capitalize}
+.status-chip.draft{background:#d8e4f3;color:#24415e}
+.status-chip.pending{background:#fff2cf;color:#7b5900}
+.status-chip.approved{background:#d4f5db;color:#176536}
+.status-chip.completed{background:#d8f2ff;color:#135f8c}
+.status-chip.cancelled{background:#ffdede;color:#9a1f1f}
+.compact-list{margin:0;padding-left:16px}
+.compact-list li{margin-bottom:7px;color:#eef5ff}
+.compact-list strong{color:#fff}
+.compact-list small{display:block;color:#d4e4fa}
+.trend-list{display:flex;flex-direction:column;gap:8px}
+.trend-row{display:grid;grid-template-columns:72px 1fr auto;gap:8px;align-items:center}
+.trend-label{font-size:.84rem;color:#edf5ff;font-weight:700}
+.trend-caption{margin:0 0 10px;color:#d2e2f5;font-size:.86rem}
+.trend-bars{height:17px;border-radius:6px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+.bar{position:absolute;left:0;display:block;height:100%;opacity:.85}
+.bar.inflow{background:#63d6a3}
+.bar.outflow{background:#f08f70;mix-blend-mode:screen}
+.activity-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.activity-list li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.14)}
+.activity-list small{display:block;color:#d4e4f8}
+.activity-list .right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.activity-list .empty{justify-content:center;color:#c7d7e8}
+.feature-strip{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.feature-strip span{border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.16);padding:6px 10px;border-radius:999px;font-size:.84rem;color:#f4f9ff}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:#fff;border:1px solid #e4e8ef;border-radius:10px;padding:10px}
+.stat span{display:block;color:#667587;font-size:.88rem}
+.stat strong{display:block;font-size:1.48rem;color:#243041;margin-bottom:4px}
+.stat a{font-size:.86rem;text-decoration:none;color:#e67e22}
+.stat:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(23,40,59,.08)}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:10px;padding:14px}
+.access-card{margin-bottom:12px}
+.module-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:10px}
+.module-card{display:block;border-radius:10px;padding:14px;text-decoration:none;color:#1f2d3d;border:1px solid #e3e8f2;background:#fff}
+.module-card h3{margin:0 0 6px;font-size:1.08rem;line-height:1.22}
+.module-card p{margin:0 0 8px;color:#566476;font-size:.92rem;line-height:1.5}
+.module-card span{font-size:.95rem;color:#e67e22;font-weight:600}
+.module-card.treasury{background:linear-gradient(135deg,#f8fcff,#edf7ff)}
+.module-card.secretariat{background:linear-gradient(135deg,#fffdf6,#fff4dd)}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;padding:5px 8px;border-radius:999px;background:#edf2f8;color:#2c3e50;font-size:.84rem}
+.alert{border-radius:10px;padding:9px 10px;margin-bottom:10px}
+.alert-error{background:#ffe6e6;color:#9f1d1d}
+.muted{color:#667}
+ul{margin:0;padding-left:18px}
+li{margin-bottom:8px}
+.grid-3 li span,.grid-3 li small{display:block;color:#666}
+.card-link{display:inline-block;margin-top:8px;color:#e67e22;text-decoration:none}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;display:inline-block;font-size:1rem;font-weight:700}
+.btn-light{background:#eef1f5;color:#243041}
+.btn-mini{padding:7px 12px;font-size:.88rem}
+.btn-live{background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.negative{color:#ffd8d8!important}
+.treasury-command h2,.treasury-command h3,.treasury-command h4,.treasury-command p,.treasury-command li,.treasury-command small,.treasury-command strong,.treasury-command .trend-row small{color:#f6fbff}
+
+.secretariat-command{
+  background:
+    linear-gradient(132deg, rgba(17,40,63,.88) 0%, rgba(27,59,94,.86) 44%, rgba(42,83,124,.86) 100%),
+    linear-gradient(45deg, rgba(141,215,255,.18), rgba(156,240,202,.12));
+  border:1px solid rgba(171,219,255,.34);
+  border-radius:14px;
+  padding:14px;
+  margin-bottom:12px;
+  color:var(--sec-text);
+  box-shadow:0 14px 28px rgba(10,27,46,.28);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  position:relative;
+  overflow:hidden;
+}
+.secretariat-command::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(120deg, transparent 18%, rgba(255,255,255,.09) 44%, transparent 68%);
+  transform:translateX(-120%);
+  animation:glassSweep 9s ease-in-out infinite;
+  pointer-events:none;
+}
+.secretariat-command > *{position:relative;z-index:2}
+.sec-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.sec-eyebrow{font-size:.82rem;text-transform:uppercase;letter-spacing:.1em;color:#b8dbff;font-weight:700}
+.sec-header h2{margin:2px 0 8px;color:#f6fbff;font-size:1.7rem;line-height:1.2;text-shadow:0 1px 1px rgba(0,0,0,.15)}
+.sec-header p{margin:0;color:var(--sec-muted)}
+.sec-health{
+  min-width:165px;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(201,228,255,.38);
+  border-radius:11px;
+  padding:10px 12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+}
+.sec-health small{display:block;color:#d2e8ff}
+.sec-health strong{font-size:1.38rem;color:#ffffff}
+.sec-live-bar{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:rgba(255,255,255,.13);
+  border:1px solid rgba(180,220,255,.36);
+  border-radius:10px;
+  padding:8px 10px;
+  margin-bottom:12px;
+  animation:liveGlow 5.5s ease-in-out infinite;
+}
+.sec-live-bar strong{color:#f7fcff}
+.sec-live-bar small{color:#cde4fb}
+.sec-live-dot{width:10px;height:10px;border-radius:50%;background:#4ed796;box-shadow:0 0 0 4px rgba(78,215,150,.24);animation:pulseLive 2s ease-in-out infinite}
+.sec-live-dot.paused{background:#f2bf5e;box-shadow:0 0 0 4px rgba(242,191,94,.28)}
+.sec-live-dot.error{background:#7ec4ff;box-shadow:0 0 0 4px rgba(126,196,255,.26)}
+.btn-sec-live{
+  background:linear-gradient(135deg, rgba(159,219,255,.38), rgba(143,243,214,.34));
+  color:#f7fbff;
+  border:1px solid rgba(193,230,255,.5);
+  font-weight:700;
+}
+.btn-sec-live:hover{filter:brightness(1.06)}
+.sec-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:10px}
+.sec-kpi{
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(183,220,249,.33);
+  border-radius:12px;
+  padding:12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+}
+.sec-kpi span{display:block;color:#cfe5fb;font-size:.95rem}
+.sec-kpi strong{display:block;color:#ffffff;font-size:1.42rem;margin:5px 0}
+.sec-kpi small{color:#d4e8fb}
+.sec-panels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.sec-bottom{grid-template-columns:1.2fr 1fr}
+.sec-panel{
+  border:1px solid rgba(182,220,251,.34);
+  background:rgba(8,26,44,.34);
+  color:#eef8ff;
+  backdrop-filter:blur(2px);
+}
+.sec-panel h3{margin:0 0 10px;color:#f6fbff;font-size:1.2rem;line-height:1.3}
+.sec-panel h4{margin:10px 0 6px;color:#d8ecff;font-size:1rem}
+.sec-action-grid{display:grid;gap:8px}
+.sec-action-btn{
+  display:block;
+  padding:10px;
+  border-radius:8px;
+  text-decoration:none;
+  background:linear-gradient(135deg, rgba(141,215,255,.32), rgba(156,240,202,.26));
+  border:1px solid rgba(183,226,255,.42);
+  color:#f8fdff;
+  font-weight:700;
+}
+.sec-action-btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.sec-status-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.sec-chip{display:inline-flex;gap:4px;align-items:center;padding:6px 10px;border-radius:999px;font-size:.82rem;font-weight:700}
+.sec-chip.draft{background:#dcebfb;color:#274b72}
+.sec-chip.pending{background:#ffeebf;color:#684f00}
+.sec-chip.progress{background:#d6ecff;color:#1d5b96}
+.sec-chip.done{background:#d6f6e6;color:#1b6a43}
+.sec-chip.archived{background:#e6ecf3;color:#405161}
+.sec-note{margin:0;color:#d7eafc}
+.sec-list,.sec-activity{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.sec-list li,.sec-activity li{
+  background:rgba(255,255,255,.16);
+  border:1px solid rgba(188,225,255,.35);
+  border-radius:10px;
+  padding:9px;
+}
+.sec-list strong,.sec-activity strong{display:block;color:#f4fbff}
+.sec-list small,.sec-activity small{display:block;color:#d3e8fb}
+.sec-trend{display:flex;flex-direction:column;gap:8px}
+.sec-trend-row{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center}
+.sec-trend-row span,.sec-trend-row small{color:#d8ecff}
+.sec-bars{height:16px;border-radius:7px;background:rgba(255,255,255,.22);position:relative;overflow:hidden}
+.sec-bars .bar{position:absolute;left:0;height:100%}
+.sec-bars .bar.correspondence{background:linear-gradient(90deg,#76b8ff,#5f97d0)}
+.sec-bars .bar.meetings{background:linear-gradient(90deg,#ffd48b,#f0ab59);mix-blend-mode:screen}
+.sec-bars .bar.actions{background:linear-gradient(90deg,#8de9bc,#5bc690);mix-blend-mode:screen}
+.sec-badge{display:inline-block;padding:5px 9px;border-radius:999px;font-size:.82rem;text-transform:capitalize;font-weight:700}
+.sec-badge.draft{background:#dcebfb;color:#274b72}
+.sec-badge.pending{background:#ffeebf;color:#684f00}
+.sec-badge.in-progress{background:#d6ecff;color:#1d5b96}
+.sec-badge.completed{background:#d6f6e6;color:#1b6a43}
+.sec-badge.archived{background:#e6ecf3;color:#405161}
+.sec-feature-strip{display:flex;flex-wrap:wrap;gap:7px}
+.sec-feature-strip span{
+  padding:6px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.17);
+  border:1px solid rgba(188,225,255,.34);
+  color:#e7f5ff;
+  font-size:.84rem;
+}
+.anim-card{opacity:0;transform:translateY(10px);animation:cardIn .55s ease forwards}
+.sec-kpis .anim-card:nth-child(1),.sec-panels .anim-card:nth-child(1){animation-delay:.05s}
+.sec-kpis .anim-card:nth-child(2),.sec-panels .anim-card:nth-child(2){animation-delay:.1s}
+.sec-kpis .anim-card:nth-child(3),.sec-panels .anim-card:nth-child(3){animation-delay:.15s}
+.sec-kpis .anim-card:nth-child(4),.sec-panels .anim-card:nth-child(4){animation-delay:.2s}
+@keyframes cardIn{to{opacity:1;transform:translateY(0)}}
+@keyframes pulseLive{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes liveGlow{0%,100%{box-shadow:0 0 0 rgba(140,218,255,0)}50%{box-shadow:0 0 22px rgba(140,218,255,.18)}}
+@keyframes glassSweep{0%,16%{transform:translateX(-130%)}46%,100%{transform:translateX(130%)}}
+@keyframes floatSoft{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+
+@media (max-width:1180px){.dashboard-layout{grid-template-columns:1fr}.dashboard-sidebar{position:static}}
+@media (max-width:1060px){.treasury-panels{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr}}
+@media (max-width:1200px){.admin-panels{grid-template-columns:1fr 1fr}.sec-panels{grid-template-columns:1fr 1fr}.sec-bottom{grid-template-columns:1fr}}
+@media (max-width:900px){.dashboard-head{flex-direction:column}.sidebar-metrics{grid-template-columns:1fr 1fr}.admin-command-head{flex-direction:column;align-items:stretch}.admin-panels{grid-template-columns:1fr}.admin-panel-head{align-items:flex-start}.treasury-header{flex-direction:column;align-items:stretch}.treasury-report-toolbar{grid-template-columns:1fr}.treasury-focus-note{flex-direction:column;align-items:flex-start}.report-range-form{grid-template-columns:1fr}.sec-header{flex-direction:column;align-items:stretch}.sec-panels{grid-template-columns:1fr}.sec-kpis{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.sidebar-metrics{grid-template-columns:1fr}.priority-row{flex-wrap:wrap}.priority-row i{margin-left:0}.recent-content-row{flex-direction:column}.recent-content-type{min-width:0;width:fit-content}.admin-kpis{grid-template-columns:1fr}.sec-kpis{grid-template-columns:1fr}.sec-live-bar{flex-wrap:wrap}}
+</style>
+
+<script>
+(() => {
+  const panels = Array.from(document.querySelectorAll('[data-collapsible-panel]'));
+  if (panels.length === 0) return;
+
+  panels.forEach((panel) => {
+    const toggle = panel.querySelector('[data-panel-toggle]');
+    const label = toggle ? toggle.querySelector('.toggle-label') : null;
+    const icon = toggle ? toggle.querySelector('i') : null;
+    if (!toggle) return;
+
+    const syncState = (isExpanded) => {
+      panel.classList.toggle('is-collapsed', !isExpanded);
+      panel.classList.toggle('is-expanded', isExpanded);
+      toggle.setAttribute('aria-expanded', String(isExpanded));
+      if (label) label.textContent = isExpanded ? 'Minimize' : 'Expand';
+      if (icon) {
+        icon.classList.toggle('fa-minus', isExpanded);
+        icon.classList.toggle('fa-plus', !isExpanded);
+      }
+    };
+
+    syncState(true);
+    toggle.addEventListener('click', () => {
+      const isExpanded = toggle.getAttribute('aria-expanded') === 'true';
+      syncState(!isExpanded);
+    });
+  });
+})();
+</script>
+
+<% if (canTreasuryOps) { %>
+<script>
+(() => {
+  const money = (value) => `PHP ${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const escapeHtml = (value) => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  const sectionLabel = (section) => {
+    if (section === 'collections') return 'Collection';
+    if (section === 'disbursements') return 'Disbursement';
+    if (section === 'budgets') return 'Budget';
+    return section || 'Record';
+  };
+  const asDate = (value) => {
+    if (!value) return 'No date';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'No date';
+    return date.toLocaleDateString();
+  };
+  const asTime = (value) => {
+    if (!value) return 'Not synced';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Not synced';
+    return date.toLocaleString();
+  };
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  const listEl = document.getElementById('dashboardTreasuryActivityList');
+  const treasurySection = document.getElementById('dashboard-treasury');
+  const statusCard = document.getElementById('dashStatusCard');
+  const dot = document.getElementById('dashLiveDot');
+  const liveText = document.getElementById('dashLiveText');
+  const liveTime = document.getElementById('dashLiveTime');
+  const toggleBtn = document.getElementById('dashLiveToggle');
+  let liveEnabled = true;
+  const liveQuery = treasurySection && treasurySection.dataset.liveQuery
+    ? `?${treasurySection.dataset.liveQuery}`
+    : '';
+
+  const renderActivity = (entries) => {
+    if (!listEl) return;
+    const records = Array.isArray(entries) ? entries.slice(0, 6) : [];
+    if (records.length === 0) {
+      listEl.innerHTML = '<li class="empty">No treasury activity yet.</li>';
+      return;
+    }
+    listEl.innerHTML = records.map((entry) => {
+      const amount = Number(entry.amountValue || entry.amount || 0);
+      return `
+        <li>
+          <div>
+            <strong>${escapeHtml(entry.title || 'Untitled')}</strong>
+            <small>${escapeHtml(sectionLabel(entry.section))} - ${escapeHtml(entry.party || 'N/A')} - ${escapeHtml(asDate(entry.parsedDate || entry.entryDate || entry.createdAt))}</small>
+          </div>
+          <div class="right">
+            <span class="status-chip ${escapeHtml((entry.status || 'draft').toLowerCase())}">${escapeHtml(entry.status || 'draft')}</span>
+            <strong class="${amount < 0 ? 'negative' : ''}">${escapeHtml(money(amount))}</strong>
+          </div>
+        </li>
+      `;
+    }).join('');
+  };
+
+  const setLiveState = (state) => {
+    if (!dot || !liveText) return;
+    dot.classList.remove('paused', 'error');
+    if (state === 'paused') {
+      dot.classList.add('paused');
+      liveText.textContent = 'Live timeline paused';
+      return;
+    }
+    if (state === 'error') {
+      dot.classList.add('error');
+      liveText.textContent = 'Live timeline disconnected';
+      return;
+    }
+    liveText.textContent = 'Live timeline active';
+  };
+
+  const refreshLiveTimeline = async () => {
+    if (!liveEnabled) return;
+    try {
+      const res = await fetch(`/admin/treasury/live${liveQuery}`, { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('Failed to fetch live timeline');
+      const data = await res.json();
+      if (!data.success) throw new Error('Live data unavailable');
+      const insights = data.insights || {};
+
+      setLiveState('active');
+      if (liveTime) liveTime.textContent = `Last sync: ${asTime(insights.generatedAt)}`;
+      setText('dashNetBalance', money(insights.netBalance));
+      setText('dashBudgetUtilization', `${Number(insights.budgetUtilization || 0).toFixed(1)}%`);
+      setText('dashPendingCount', String(insights.pendingCount || 0));
+      setText('dashOverdueCount', String(insights.overdueCount || 0));
+      setText('dashStatusLabel', insights.statusLabel || 'Stable');
+      setText('dashStatusNote', insights.statusNote || 'Treasury operations are in good standing.');
+      const resolved = Number((insights.statusBreakdown && (insights.statusBreakdown.approved + insights.statusBreakdown.completed)) || 0);
+      const totalEntries = Number(insights.totalEntries || 0);
+      const approvalPct = totalEntries > 0 ? (resolved / totalEntries) * 100 : 0;
+      setText('dashApprovalCompletion', `${approvalPct.toFixed(1)}%`);
+      setText('dashStatusDraft', String((insights.statusBreakdown && insights.statusBreakdown.draft) || 0));
+      setText('dashStatusPending', String((insights.statusBreakdown && insights.statusBreakdown.pending) || 0));
+      setText('dashStatusApproved', String((insights.statusBreakdown && insights.statusBreakdown.approved) || 0));
+      setText('dashStatusCompleted', String((insights.statusBreakdown && insights.statusBreakdown.completed) || 0));
+      const budgetBar = document.getElementById('dashBudgetBar');
+      if (budgetBar) {
+        const utilization = Number(insights.budgetUtilization || 0);
+        budgetBar.style.width = `${Math.max(0, Math.min(100, utilization))}%`;
+      }
+      if (statusCard) {
+        statusCard.classList.remove('excellent', 'stable', 'watch', 'critical', 'no-data');
+        statusCard.classList.add(insights.healthLevel || 'stable');
+      }
+      renderActivity(insights.recentEntries);
+    } catch (err) {
+      setLiveState('error');
+    }
+  };
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      liveEnabled = !liveEnabled;
+      toggleBtn.textContent = liveEnabled ? 'Pause' : 'Resume';
+      if (!liveEnabled) {
+        setLiveState('paused');
+      } else {
+        refreshLiveTimeline();
+      }
+    });
+  }
+
+  refreshLiveTimeline();
+  setInterval(refreshLiveTimeline, 15000);
+})();
+</script>
+<% } %>
+
+<% if (canSecretariatOps) { %>
+<script>
+(() => {
+  const escapeHtml = (value) => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+  const asDate = (value) => {
+    if (!value) return 'No date';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'No date';
+    return date.toLocaleDateString();
+  };
+  const asTime = (value) => {
+    if (!value) return 'Not synced';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Not synced';
+    return date.toLocaleString();
+  };
+  const sectionLabel = (entry) => {
+    if (entry.sectionLabel) return entry.sectionLabel;
+    if (entry.section === 'correspondence') return 'Correspondence';
+    if (entry.section === 'meetings') return 'Meeting';
+    if (entry.section === 'actionItems') return 'Action Item';
+    return entry.section || 'Item';
+  };
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  const liveDot = document.getElementById('secLiveDot');
+  const liveText = document.getElementById('secLiveText');
+  const liveTime = document.getElementById('secLiveTime');
+  const liveToggle = document.getElementById('secLiveToggle');
+  const dueSoonList = document.getElementById('secDueSoonList');
+  const meetingsList = document.getElementById('secMeetingList');
+  const recentList = document.getElementById('secRecentList');
+  let liveEnabled = true;
+
+  const renderDueSoon = (items) => {
+    if (!dueSoonList) return;
+    const list = Array.isArray(items) ? items.slice(0, 4) : [];
+    if (list.length === 0) {
+      dueSoonList.innerHTML = '<li class="empty">No upcoming deadlines.</li>';
+      return;
+    }
+    dueSoonList.innerHTML = list.map((item) => `
+      <li>
+        <strong>${escapeHtml(item.title || 'Untitled')}</strong>
+        <small>${escapeHtml(sectionLabel(item))} - ${escapeHtml(asDate(item.parsedDate || item.targetDate || item.updatedAt || item.createdAt))}</small>
+      </li>
+    `).join('');
+  };
+
+  const renderMeetings = (items) => {
+    if (!meetingsList) return;
+    const list = Array.isArray(items) ? items.slice(0, 4) : [];
+    if (list.length === 0) {
+      meetingsList.innerHTML = '<li class="empty">No scheduled meetings.</li>';
+      return;
+    }
+    meetingsList.innerHTML = list.map((item) => `
+      <li>
+        <strong>${escapeHtml(item.title || 'Meeting')}</strong>
+        <small>${escapeHtml(asDate(item.parsedDate || item.targetDate || item.updatedAt || item.createdAt))} - ${escapeHtml(item.assignedTo || item.assignee || 'No assignee')}</small>
+      </li>
+    `).join('');
+  };
+
+  const renderRecent = (items) => {
+    if (!recentList) return;
+    const list = Array.isArray(items) ? items.slice(0, 6) : [];
+    if (list.length === 0) {
+      recentList.innerHTML = '<li class="empty">No secretariat activity yet.</li>';
+      return;
+    }
+    recentList.innerHTML = list.map((item) => {
+      const status = String(item.status || 'draft').toLowerCase();
+      return `
+        <li>
+          <div>
+            <strong>${escapeHtml(item.title || 'Untitled')}</strong>
+            <small>${escapeHtml(sectionLabel(item))} - ${escapeHtml(item.assignedTo || item.assignee || 'Unassigned')} - ${escapeHtml(asDate(item.parsedDate || item.targetDate || item.updatedAt || item.createdAt))}</small>
+          </div>
+          <span class="sec-badge ${escapeHtml(status)}">${escapeHtml(status)}</span>
+        </li>
+      `;
+    }).join('');
+  };
+
+  const setLiveState = (state) => {
+    if (!liveDot || !liveText) return;
+    liveDot.classList.remove('paused', 'error');
+    if (state === 'paused') {
+      liveDot.classList.add('paused');
+      liveText.textContent = 'Live secretary feed paused';
+      return;
+    }
+    if (state === 'error') {
+      liveDot.classList.add('error');
+      liveText.textContent = 'Live secretary feed disconnected';
+      return;
+    }
+    liveText.textContent = 'Live secretary feed active';
+  };
+
+  const refreshSecretaryLive = async () => {
+    if (!liveEnabled) return;
+    try {
+      const res = await fetch('/admin/secretariat/live', { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('Failed to fetch secretary live data');
+      const data = await res.json();
+      if (!data.success) throw new Error('Secretary feed unavailable');
+      const insights = data.insights || {};
+
+      setLiveState('active');
+      if (liveTime) liveTime.textContent = `Last sync: ${asTime(insights.generatedAt)}`;
+      setText('secCompletionRate', `${Number(insights.completionRate || 0).toFixed(1)}%`);
+      setText('secTotalItems', String(insights.totalItems || 0));
+      setText('secPendingItems', String(insights.pendingItems || 0));
+      setText('secOverdueItems', String(insights.overdueItems || 0));
+      setText('secResponseRate', `${Number(insights.responseRate || 0).toFixed(1)}%`);
+      setText('secUnreadContacts', String(insights.unreadContacts || 0));
+      setText('secStatusDraft', String((insights.statusBreakdown && insights.statusBreakdown.draft) || 0));
+      setText('secStatusPending', String((insights.statusBreakdown && insights.statusBreakdown.pending) || 0));
+      setText('secStatusProgress', String((insights.statusBreakdown && insights.statusBreakdown['in-progress']) || 0));
+      setText('secStatusCompleted', String((insights.statusBreakdown && insights.statusBreakdown.completed) || 0));
+      setText('secStatusArchived', String((insights.statusBreakdown && insights.statusBreakdown.archived) || 0));
+      setText('secTopAssignee', (insights.topAssignee && insights.topAssignee.name) || 'N/A');
+      setText('secTopAssigneeCount', String((insights.topAssignee && insights.topAssignee.count) || 0));
+
+      renderDueSoon(insights.dueSoonItems);
+      renderMeetings(insights.upcomingMeetings);
+      renderRecent(insights.recentItems);
+    } catch (err) {
+      setLiveState('error');
+    }
+  };
+
+  if (liveToggle) {
+    liveToggle.addEventListener('click', () => {
+      liveEnabled = !liveEnabled;
+      liveToggle.textContent = liveEnabled ? 'Pause' : 'Resume';
+      if (!liveEnabled) {
+        setLiveState('paused');
+      } else {
+        refreshSecretaryLive();
+      }
+    });
+  }
+
+  refreshSecretaryLive();
+  setInterval(refreshSecretaryLive, 20000);
+})();
+</script>
+<% } %>
+
+<%- include('../partials/admin-footer') %>
+
+

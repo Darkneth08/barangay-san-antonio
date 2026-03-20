@@ -1,0 +1,61 @@
+﻿<%- include('../partials/header', { currentPage: 'user-profile', user: user }) %>
+
+<section class="user-page">
+  <div class="container two-col">
+    <div class="card">
+      <h1>My Profile</h1>
+      <% if (success) { %><div class="alert success"><%= success %></div><% } %>
+      <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+
+      <div class="avatar-wrap">
+        <img src="/uploads/<%= profile && profile.profileImage ? profile.profileImage : 'default-user.jpg' %>" alt="profile">
+      </div>
+
+      <form action="/user/profile/update" method="POST" enctype="multipart/form-data" class="form-grid">
+        <label>Full Name<input type="text" name="fullName" value="<%= profile ? profile.fullName : '' %>" required></label>
+        <label>Email<input type="email" name="email" value="<%= profile ? profile.email : '' %>" required></label>
+        <label>Contact Number<input type="text" name="contactNumber" value="<%= profile && profile.contactNumber ? profile.contactNumber : '' %>"></label>
+        <label>Address<input type="text" name="address" value="<%= profile && profile.address ? profile.address : '' %>"></label>
+        <label>Profile Image<input type="file" name="profileImage" accept="image/*"></label>
+        <button class="btn btn-primary" type="submit">Update Profile</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Change Password</h3>
+      <form action="/user/profile/change-password" method="POST" class="form-grid">
+        <label>Current Password<input type="password" name="currentPassword" required></label>
+        <label>New Password<input type="password" name="newPassword" minlength="8" required></label>
+        <label>Confirm New Password<input type="password" name="confirmPassword" minlength="8" required></label>
+        <button class="btn btn-secondary" type="submit">Change Password</button>
+      </form>
+
+      <hr>
+      <h4>Account Summary</h4>
+      <p><strong>Username:</strong> <%= profile ? profile.username : '' %></p>
+      <p><strong>Role:</strong> <%= profile ? profile.role : '' %></p>
+      <p><strong>Created:</strong> <%= profile && profile.createdAt ? new Date(profile.createdAt).toLocaleDateString() : 'N/A' %></p>
+      <p><strong>Last Login:</strong> <%= profile && profile.lastLogin ? new Date(profile.lastLogin).toLocaleString() : 'N/A' %></p>
+    </div>
+  </div>
+</section>
+
+<style>
+.user-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.two-col{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.form-grid{display:grid;gap:10px}
+label{display:grid;gap:6px}
+input{padding:10px;border:1px solid #cfd5df;border-radius:8px}
+.avatar-wrap{text-align:center;margin-bottom:10px}
+.avatar-wrap img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #e67e22}
+.alert{padding:10px 12px;border-radius:8px;margin-bottom:10px}
+.alert.success{background:#d7f7df;color:#196b2e}
+.alert.error{background:#ffe1e1;color:#8a1d1d}
+.btn{border:none;border-radius:8px;padding:10px 14px;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-secondary{background:#607087;color:#fff}
+@media (max-width:900px){.two-col{grid-template-columns:1fr}}
+</style>
+
+<%- include('../partials/footer') %>

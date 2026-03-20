@@ -1,0 +1,369 @@
+<%- include('../partials/header', { currentPage: 'user-bookings', user: user }) %>
+<%
+const vehicleList = (typeof vehicleOptions !== 'undefined' && Array.isArray(vehicleOptions)) ? vehicleOptions : [];
+const gymList = (typeof gymOptions !== 'undefined' && Array.isArray(gymOptions)) ? gymOptions : [];
+const bookingProfileData = (typeof bookingProfile !== 'undefined' && bookingProfile) ? bookingProfile : {};
+const requesterName = bookingProfileData.fullName || (user && user.fullName) || '';
+const requesterEmail = bookingProfileData.email || (user && user.email) || '';
+const requesterContact = bookingProfileData.contactNumber || '';
+%>
+
+<section class="user-bookings-page">
+  <div class="container">
+    <div class="page-header">
+      <h1>Facility Booking</h1>
+      <p>Book barangay vehicles and basketball gyms.</p>
+    </div>
+
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="alert alert-success"><%= success %></div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <div class="bookings-layout">
+      <div class="booking-form-card">
+        <h2>Create Booking Request</h2>
+        <form action="/user/bookings/create" method="POST" id="bookingForm">
+          <div class="form-grid">
+            <label>
+              Full Name
+              <input type="text" name="bookingFullName" value="<%= requesterName %>" required />
+            </label>
+
+            <label>
+              Email Address
+              <input type="email" name="bookingEmail" value="<%= requesterEmail %>" required />
+            </label>
+
+            <label>
+              Facility
+              <select name="facilityType" id="facilityType" required>
+                <option value="">Select facility</option>
+                <option value="vehicle">Barangay Vehicle</option>
+                <option value="basketball_gym">Basketball Gym</option>
+              </select>
+            </label>
+
+            <label>
+              Contact Number
+              <input type="text" name="contactNumber" value="<%= requesterContact %>" placeholder="09XXXXXXXXX" required />
+            </label>
+
+            <label>
+              Booking Date
+              <input type="date" name="bookingDate" min="<%= new Date().toISOString().split('T')[0] %>" required />
+            </label>
+
+            <label>
+              Start Time
+              <input type="time" name="startTime" id="startTime" required />
+            </label>
+
+            <label>
+              End Time
+              <input type="time" name="endTime" id="endTime" required />
+            </label>
+
+            <label class="full">
+              Purpose
+              <textarea name="purpose" rows="3" placeholder="State your purpose of booking" required></textarea>
+            </label>
+          </div>
+
+          <div id="vehicleFields" class="conditional-fields hidden">
+            <h3>Vehicle Details</h3>
+            <div class="form-grid">
+              <label>
+                Vehicle
+                <select name="vehicleType" id="vehicleType">
+                  <option value="">Select vehicle</option>
+                  <% vehicleList.forEach(vehicle => { %>
+                    <option value="<%= vehicle.code %>"><%= vehicle.name %></option>
+                  <% }) %>
+                </select>
+              </label>
+              <label>
+                Driver Name
+                <input type="text" id="driverNameDisplay" readonly />
+              </label>
+              <label>
+                Driver Contact
+                <input type="text" id="driverContactDisplay" readonly />
+              </label>
+              <label>
+                Driver Email
+                <input type="text" id="driverEmailDisplay" readonly />
+              </label>
+              <label>
+                Driver License
+                <input type="text" id="driverLicenseDisplay" readonly />
+              </label>
+              <label>
+                Driver Experience
+                <input type="text" id="driverExperienceDisplay" readonly />
+              </label>
+              <label class="full">
+                Vehicle Schedule Summary
+                <input type="text" id="vehicleEstimateDisplay" readonly />
+              </label>
+              <label>
+                Pickup Location
+                <input type="text" name="pickupLocation" placeholder="Pickup point" />
+              </label>
+              <label>
+                Destination
+                <input type="text" name="destination" placeholder="Destination" />
+              </label>
+            </div>
+          </div>
+
+          <div id="gymFields" class="conditional-fields hidden">
+            <h3>Basketball Gym Details</h3>
+            <div class="form-grid">
+              <label>
+                Gym
+                <select name="gymName" id="gymName">
+                  <option value="">Select gym</option>
+                  <% gymList.forEach(gym => { %>
+                    <option value="<%= gym.code %>"><%= gym.name %></option>
+                  <% }) %>
+                </select>
+              </label>
+              <label class="full">
+                Gym Schedule Summary
+                <input type="text" id="gymEstimateDisplay" readonly />
+              </label>
+              <label>
+                Team Name
+                <input type="text" name="teamName" placeholder="Team / Group name" />
+              </label>
+              <label>
+                Players Count
+                <input type="number" min="1" max="50" name="playersCount" placeholder="No. of players" />
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Submit Booking</button>
+        </form>
+      </div>
+
+      <div class="booking-list-card">
+        <div class="list-head">
+          <h2>My Bookings</h2>
+          <form method="GET" action="/user/bookings">
+            <select name="status" onchange="this.form.submit()">
+              <option value="all" <%= selectedStatus === 'all' ? 'selected' : '' %>>All Status</option>
+              <option value="pending" <%= selectedStatus === 'pending' ? 'selected' : '' %>>Pending</option>
+              <option value="approved" <%= selectedStatus === 'approved' ? 'selected' : '' %>>Approved</option>
+              <option value="rejected" <%= selectedStatus === 'rejected' ? 'selected' : '' %>>Rejected</option>
+              <option value="cancelled" <%= selectedStatus === 'cancelled' ? 'selected' : '' %>>Cancelled</option>
+              <option value="completed" <%= selectedStatus === 'completed' ? 'selected' : '' %>>Completed</option>
+            </select>
+          </form>
+        </div>
+
+        <div class="booking-list">
+          <% if (!bookings || bookings.length === 0) { %>
+            <div class="empty-state">
+              <i class="fas fa-calendar-times"></i>
+              <p>No booking records found.</p>
+            </div>
+          <% } %>
+
+          <% (bookings || []).forEach(booking => { %>
+            <article class="booking-item">
+              <div class="booking-main">
+                <h3><%= booking.facilityType === 'vehicle' ? 'Barangay Vehicle' : 'Basketball Gym' %></h3>
+                <p><strong>Booked By:</strong> <%= booking.fullName || 'N/A' %></p>
+                <p><strong>Email:</strong> <%= booking.bookingEmail || 'N/A' %></p>
+                <p><strong>Contact:</strong> <%= booking.contactNumber || 'N/A' %></p>
+                <p><strong>Date:</strong> <%= new Date(booking.bookingDate).toLocaleDateString() %></p>
+                <p><strong>Time:</strong> <%= booking.startTime %> - <%= booking.endTime %></p>
+                <p><strong>Purpose:</strong> <%= booking.purpose %></p>
+                <% if (booking.facilityType === 'vehicle') { %>
+                  <p><strong>Vehicle:</strong> <%= booking.vehicleName || booking.vehicleType || 'N/A' %></p>
+                  <p><strong>Route:</strong> <%= booking.pickupLocation || 'N/A' %> to <%= booking.destination || 'N/A' %></p>
+                  <p><strong>Driver:</strong> <%= booking.driverName || 'N/A' %> (<%= booking.driverContact || 'N/A' %>)</p>
+                  <p><strong>Driver Email:</strong> <%= booking.driverEmail || 'N/A' %></p>
+                  <p><strong>License:</strong> <%= booking.driverLicense || 'N/A' %></p>
+                  <p><strong>Experience:</strong> <%= booking.driverExperience || 'N/A' %></p>
+                <% } else { %>
+                  <p><strong>Gym:</strong> <%= booking.gymName || 'Basketball Gym' %></p>
+                  <p><strong>Team:</strong> <%= booking.teamName || 'N/A' %> (<%= booking.playersCount || 0 %> players)</p>
+                <% } %>
+                <% if ((booking.estimatedAmount || 0) > 0) { %>
+                  <p><strong>Estimated Amount:</strong> PHP <%= Number(booking.estimatedAmount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></p>
+                <% } %>
+                <% if (booking.adminRemarks) { %>
+                  <p><strong>Remarks:</strong> <%= booking.adminRemarks %></p>
+                <% } %>
+              </div>
+              <div class="booking-side">
+                <span class="status status-<%= booking.status %>"><%= booking.status %></span>
+                <small><%= new Date(booking.createdAt).toLocaleString() %></small>
+                <% if (booking.status === 'pending' || booking.status === 'approved') { %>
+                  <form action="/user/bookings/cancel/<%= booking._id %>" method="POST" onsubmit="return confirm('Cancel this booking request?')">
+                    <button class="btn btn-danger" type="submit">Cancel</button>
+                  </form>
+                <% } %>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.user-bookings-page { background: #f5f7fb; min-height: 100vh; padding: 24px 0 40px; }
+.page-header h1 { margin-bottom: 4px; }
+.page-header p { margin-bottom: 14px; color: #666; }
+.bookings-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.booking-form-card, .booking-list-card { background: #fff; border: 1px solid #e5e9f0; border-radius: 14px; padding: 16px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.full { grid-column: 1 / -1; }
+label { display: flex; flex-direction: column; gap: 6px; color: #2c3e50; font-weight: 600; }
+input, select, textarea { border: 1px solid #cfd6e2; border-radius: 8px; padding: 10px; font: inherit; }
+textarea { resize: vertical; }
+input[readonly] { background: #f7f9fc; color: #4f5f73; }
+.conditional-fields { margin: 14px 0; padding: 12px; border: 1px dashed #ccd3de; border-radius: 10px; }
+.conditional-fields h3 { margin: 0 0 8px; font-size: 1rem; }
+.hidden { display: none; }
+.list-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.booking-list { display: flex; flex-direction: column; gap: 10px; max-height: 700px; overflow: auto; padding-right: 2px; }
+.booking-item { border: 1px solid #e9edf3; border-radius: 12px; padding: 12px; display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+.booking-item h3 { margin-bottom: 5px; }
+.booking-item p { margin: 3px 0; color: #4d5a6b; }
+.booking-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; min-width: 140px; }
+.status { padding: 4px 10px; border-radius: 999px; font-size: .8rem; text-transform: capitalize; font-weight: 600; }
+.status-pending { background: #fff6d5; color: #8c6b00; }
+.status-approved { background: #d9f7e4; color: #0f6f33; }
+.status-rejected { background: #ffe1e1; color: #9d1d1d; }
+.status-cancelled { background: #eceff4; color: #4f5c6b; }
+.status-completed { background: #d9ecff; color: #12518a; }
+.alert { border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.alert-success { background: #d8f6e0; color: #196d33; }
+.alert-error { background: #ffe1e1; color: #8f1d1d; }
+.empty-state { text-align: center; color: #7b8695; padding: 26px 0; }
+.empty-state i { font-size: 2rem; margin-bottom: 8px; }
+.btn { border: none; border-radius: 8px; padding: 10px 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+.btn-primary { background: #e67e22; color: #fff; }
+.btn-danger { background: #d83a3a; color: #fff; }
+@media (max-width: 980px) {
+  .bookings-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .booking-item { grid-template-columns: 1fr; }
+  .booking-side { align-items: flex-start; min-width: auto; }
+}
+</style>
+
+<script>
+const vehicleCatalog = <%- JSON.stringify(vehicleList) %>;
+const gymCatalog = <%- JSON.stringify(gymList) %>;
+const vehicleMap = vehicleCatalog.reduce((acc, item) => {
+  acc[item.code] = item;
+  return acc;
+}, {});
+const gymMap = gymCatalog.reduce((acc, item) => {
+  acc[item.code] = item;
+  return acc;
+}, {});
+
+const facilityTypeSelect = document.getElementById('facilityType');
+const vehicleTypeSelect = document.getElementById('vehicleType');
+const gymNameSelect = document.getElementById('gymName');
+const vehicleFields = document.getElementById('vehicleFields');
+const gymFields = document.getElementById('gymFields');
+const startTimeInput = document.getElementById('startTime');
+const endTimeInput = document.getElementById('endTime');
+
+const driverNameDisplay = document.getElementById('driverNameDisplay');
+const driverContactDisplay = document.getElementById('driverContactDisplay');
+const driverEmailDisplay = document.getElementById('driverEmailDisplay');
+const driverLicenseDisplay = document.getElementById('driverLicenseDisplay');
+const driverExperienceDisplay = document.getElementById('driverExperienceDisplay');
+const vehicleEstimateDisplay = document.getElementById('vehicleEstimateDisplay');
+const gymEstimateDisplay = document.getElementById('gymEstimateDisplay');
+
+function formatMoney(value) {
+  const amount = Number(value || 0);
+  return 'PHP ' + amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getDurationHours() {
+  const start = (startTimeInput && startTimeInput.value) ? startTimeInput.value : '';
+  const end = (endTimeInput && endTimeInput.value) ? endTimeInput.value : '';
+  if (!start || !end) return 0;
+
+  const [startHour, startMin] = start.split(':').map(Number);
+  const [endHour, endMin] = end.split(':').map(Number);
+  const startTotal = (startHour * 60) + startMin;
+  const endTotal = (endHour * 60) + endMin;
+  if (Number.isNaN(startTotal) || Number.isNaN(endTotal) || endTotal <= startTotal) return 0;
+
+  return (endTotal - startTotal) / 60;
+}
+
+function updateEstimateDisplays() {
+  const duration = getDurationHours();
+
+  const selectedVehicle = vehicleMap[vehicleTypeSelect.value];
+  if (selectedVehicle) {
+    const amount = duration * Number(selectedVehicle.ratePerHour || 0);
+    vehicleEstimateDisplay.value = duration > 0 ? `${duration.toFixed(2)} hours scheduled` : '';
+  } else {
+    vehicleEstimateDisplay.value = '';
+  }
+
+  const selectedGym = gymMap[gymNameSelect.value];
+  if (selectedGym) {
+    const amount = duration * Number(selectedGym.ratePerHour || 0);
+    gymEstimateDisplay.value = duration > 0 ? `${duration.toFixed(2)} hours scheduled` : '';
+  } else {
+    gymEstimateDisplay.value = '';
+  }
+}
+
+function updateVehicleDetails() {
+  const selected = vehicleMap[vehicleTypeSelect.value];
+  driverNameDisplay.value = selected ? (selected.driverName || '') : '';
+  driverContactDisplay.value = selected ? (selected.driverContact || '') : '';
+  driverEmailDisplay.value = selected ? (selected.driverEmail || '') : '';
+  driverLicenseDisplay.value = selected ? (selected.driverLicense || '') : '';
+  driverExperienceDisplay.value = selected ? (selected.driverExperience || '') : '';
+  updateEstimateDisplays();
+}
+
+function updateGymDetails() {
+  updateEstimateDisplays();
+}
+
+function toggleFacilityFields() {
+  const value = facilityTypeSelect.value;
+  vehicleFields.classList.toggle('hidden', value !== 'vehicle');
+  gymFields.classList.toggle('hidden', value !== 'basketball_gym');
+
+  vehicleTypeSelect.required = value === 'vehicle';
+  gymNameSelect.required = value === 'basketball_gym';
+}
+
+if (facilityTypeSelect) {
+  facilityTypeSelect.addEventListener('change', toggleFacilityFields);
+  vehicleTypeSelect.addEventListener('change', updateVehicleDetails);
+  gymNameSelect.addEventListener('change', updateGymDetails);
+  startTimeInput.addEventListener('change', updateEstimateDisplays);
+  endTimeInput.addEventListener('change', updateEstimateDisplays);
+
+  toggleFacilityFields();
+  updateVehicleDetails();
+  updateGymDetails();
+}
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,232 @@
+<%- include('partials/header', { currentPage: 'home' }) %>
+<%
+const hc = homeContent || {};
+const heroBackground = hc.heroImageUrl || 'https://scontent.fdvo2-2.fna.fbcdn.net/v/t39.30808-6/502622138_29901237902855844_5593200864547944578_n.jpg?stp=cp6_dst-jpg_tt6&_nc_cat=107&ccb=1-7&_nc_sid=2a1932&_nc_eui2=AeGfNapwj8SZmPzXnGQU__mxTPT2yxxs9AlM9PbLHGz0CS8V0ZYCavxXN_tUOIls0Ztu-WmU4m27BigdafgnJtqs&_nc_ohc=EOmEH_4YN-0Q7kNvwHhstLn&_nc_oc=AdnfOpCQdHsQTN7tbT7xoR3_kLggjw-IWA7B404GHQqfcALb8CMHClRbzjskefwWlYw&_nc_zt=23&_nc_ht=scontent.fdvo2-2.fna&_nc_gid=79rjUxP0hd-UBhPuGxwmZA&oh=00_Aft6r8AAsyELWc7iKhOprwJXAvINYps5yetdF4Nzvxca8A&oe=69A2544F';
+const establishedYear = Number((websiteContent && websiteContent.establishedYear) || (typeof barangayEstablishedYear !== 'undefined' ? barangayEstablishedYear : 1950)) || 1950;
+const fallbackHeroSubtitle = `Your trusted partner in community development and service since ${establishedYear}`;
+const heroSubtitleRaw = String(hc.heroSubtitle || '').trim();
+const heroSubtitle = heroSubtitleRaw && !/since\s+1990/i.test(heroSubtitleRaw) ? heroSubtitleRaw : fallbackHeroSubtitle;
+const serviceList = Array.isArray(services) ? services : [];
+const normalizedPhone = (websiteContent && (websiteContent.contactPhonePrimary || websiteContent.contactPhone)) || '(082) 221 9563';
+const officeHoursWeekday = (websiteContent && websiteContent.officeHoursWeekday) || 'Monday - Friday: 8:00 AM - 5:00 PM';
+const officeHoursWeekend = (websiteContent && websiteContent.officeHoursWeekend) || 'Saturday: 8:00 AM - 12:00 PM';
+const findServiceByKeyword = (keywords) => serviceList.find((service) => {
+    const haystack = `${service.name || ''} ${service.category || ''} ${service.description || ''}`.toLowerCase();
+    return keywords.some((keyword) => haystack.includes(keyword));
+});
+const clearanceService = findServiceByKeyword(['clearance']);
+const residencyService = findServiceByKeyword(['residency', 'resident']);
+const barangayIdService = findServiceByKeyword(['barangay id', 'id']);
+const fallbackServiceLink = '/services';
+const quickTasks = [
+    {
+        title: clearanceService ? clearanceService.name : 'Barangay Clearance',
+        description: 'Request one of the most commonly needed barangay documents.',
+        href: clearanceService ? `/services/${clearanceService._id}` : fallbackServiceLink,
+        icon: 'fa-file-signature',
+        tag: 'Document Request'
+    },
+    {
+        title: residencyService ? residencyService.name : 'Certificate of Residency',
+        description: 'Check requirements and processing details for proof of residency.',
+        href: residencyService ? `/services/${residencyService._id}` : fallbackServiceLink,
+        icon: 'fa-house-user',
+        tag: 'Resident Certificate'
+    },
+    {
+        title: barangayIdService ? barangayIdService.name : 'Barangay ID',
+        description: 'View the application steps, fees, and office processing window.',
+        href: barangayIdService ? `/services/${barangayIdService._id}` : fallbackServiceLink,
+        icon: 'fa-id-card',
+        tag: 'Identity Service'
+    },
+    {
+        title: 'Check Announcements',
+        description: 'See the latest advisories, schedules, and public notices.',
+        href: '/news',
+        icon: 'fa-bullhorn',
+        tag: 'Latest Updates'
+    },
+    {
+        title: 'Report a Concern',
+        description: 'Send a concern, request help, or ask for barangay assistance.',
+        href: '/contact',
+        icon: 'fa-triangle-exclamation',
+        tag: 'Resident Support'
+    },
+    {
+        title: 'Office Hours',
+        description: `${officeHoursWeekday}${officeHoursWeekend ? ` | ${officeHoursWeekend}` : ''}`,
+        href: '/contact',
+        icon: 'fa-clock',
+        tag: 'Visit Schedule'
+    }
+];
+%>
+
+
+<section class="hero">
+    <div class="hero-slider">
+        <div class="slide active" style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('<%= heroBackground %>');">
+            <div class="hero-content">
+                <h1 class="animate-pop-in"><%= hc.heroTitle || 'Welcome to Barangay San Antonio' %></h1>
+                <p class="animate-pop-in"><%= heroSubtitle %></p>
+                <div class="hero-buttons animate-pop-in">
+                    <a href="<%= hc.heroPrimaryUrl || '/about' %>" class="btn btn-primary"><%= hc.heroPrimaryLabel || 'Learn More' %> <i class="fas fa-arrow-right"></i></a>
+                    <a href="<%= hc.heroSecondaryUrl || '/services' %>" class="btn btn-secondary"><%= hc.heroSecondaryLabel || 'Our Services' %> <i class="fas fa-concierge-bell"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="quick-services-home">
+    <div class="container">
+        <div class="quick-services-shell">
+            <div class="quick-services-copy">
+                <span class="quick-services-eyebrow">Resident Quick Access</span>
+                <h2>Complete your most common barangay tasks faster.</h2>
+                <p>Residents usually come here to request documents, review announcements, check office hours, or contact the barangay. These shortcuts bring those tasks to the front.</p>
+                <div class="quick-services-meta">
+                    <span><i class="fas fa-phone-alt"></i> Hotline: <%= normalizedPhone %></span>
+                    <span><i class="fas fa-clock"></i> <%= officeHoursWeekday %></span>
+                </div>
+            </div>
+
+            <div class="quick-services-grid">
+                <% quickTasks.forEach(task => { %>
+                    <a href="<%= task.href %>" class="quick-service-card">
+                        <div class="quick-service-icon">
+                            <i class="fas <%= task.icon %>"></i>
+                        </div>
+                        <div class="quick-service-body">
+                            <span class="quick-service-tag"><%= task.tag %></span>
+                            <h3><%= task.title %></h3>
+                            <p><%= task.description %></p>
+                        </div>
+                        <span class="quick-service-arrow"><i class="fas fa-arrow-right"></i></span>
+                    </a>
+                <% }) %>
+            </div>
+
+            <aside class="quick-services-side">
+                <div class="quick-service-panel">
+                    <h3>Popular Resident Actions</h3>
+                    <ul class="quick-service-list">
+                        <li><i class="fas fa-check-circle"></i> Barangay document requests</li>
+                        <li><i class="fas fa-check-circle"></i> Schedule and office hour checking</li>
+                        <li><i class="fas fa-check-circle"></i> Concern and inquiry submission</li>
+                        <li><i class="fas fa-check-circle"></i> Latest barangay announcements</li>
+                    </ul>
+                </div>
+
+                <div class="quick-service-panel emergency">
+                    <span class="quick-panel-label">Need urgent assistance?</span>
+                    <h3>Emergency Hotline</h3>
+                    <p>For urgent barangay coordination, use the main office contact so your request reaches the proper personnel quickly.</p>
+                    <a href="tel:<%= normalizedPhone.replace(/[^+\d]/g, '') %>" class="btn btn-primary btn-large">Call <%= normalizedPhone %></a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+
+<section class="features">
+    <div class="container">
+        <div class="section-header">
+            <h2><%= hc.featuresTitle || 'Why Choose Barangay San Antonio?' %></h2>
+            <p><%= hc.featuresSubtitle || 'We are committed to serving you better every day' %></p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <h3><%= hc.feature1Title || 'Fast Service' %></h3>
+                <p><%= hc.feature1Description || 'Quick processing of documents and requests with minimal waiting time.' %></p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3><%= hc.feature2Title || 'Community Focused' %></h3>
+                <p><%= hc.feature2Description || 'Programs and projects that benefit every resident of our barangay.' %></p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h3><%= hc.feature3Title || 'Peace & Order' %></h3>
+                <p><%= hc.feature3Description || "24/7 security and peacekeeping to ensure everyone's safety." %></p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-hand-holding-heart"></i>
+                </div>
+                <h3><%= hc.feature4Title || 'Health Services' %></h3>
+                <p><%= hc.feature4Description || 'Regular medical missions and health programs for all ages.' %></p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Latest News Section -->
+<section class="latest-news">
+    <div class="container">
+        <div class="section-header">
+            <h2><%= hc.newsTitle || 'Latest Announcements' %></h2>
+            <p><%= hc.newsSubtitle || "Stay updated with what's happening in our barangay" %></p>
+        </div>
+        <div class="news-grid">
+            <% if (announcements && announcements.length > 0) { %>
+                <% announcements.forEach(ann => { %>
+                    <% const annCategory = String(ann.category || 'general').toLowerCase(); %>
+                    <% const annCategoryLabel = annCategory === 'event' ? 'Event' : annCategory === 'emergency' ? 'Emergency' : annCategory === 'notice' ? 'Public Notice' : 'Community Update'; %>
+                    <article class="news-card">
+                        <% if (ann.image) { %>
+                            <div class="news-image">
+                                <img src="/uploads/<%= ann.image %>" alt="<%= ann.title %>">
+                            </div>
+                        <% } %>
+                        <div class="news-content">
+                            <div class="news-meta">
+                                <span class="news-category-chip <%= annCategory %>"><%= annCategoryLabel %></span>
+                                <div class="news-date">
+                                    <i class="far fa-calendar-alt"></i> <%= new Date(ann.date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+                                </div>
+                            </div>
+                            <h3><a href="/news/<%= ann._id %>"><%= ann.title %></a></h3>
+                            <p><%= ann.content.substring(0, 150) %>...</p>
+                            <a href="/news/<%= ann._id %>" class="read-more">Read More <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    </article>
+                <% }) %>
+            <% } else { %>
+                <div class="no-data">
+                    <i class="fas fa-newspaper"></i>
+                    <p>No announcements yet. Check back soon!</p>
+                </div>
+            <% } %>
+        </div>
+        <div class="view-all">
+            <a href="/news" class="btn btn-primary"><%= hc.newsButtonLabel || 'View All Announcements' %> <i class="fas fa-arrow-right"></i></a>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="cta">
+    <div class="container">
+        <div class="cta-content">
+            <h2><%= hc.ctaTitle || 'Need Assistance?' %></h2>
+            <p><%= hc.ctaSubtitle || 'Visit us at the Barangay Hall or send us a message online' %></p>
+            <div class="cta-buttons">
+                <a href="<%= hc.ctaPrimaryUrl || '/contact' %>" class="btn btn-primary btn-large"><i class="fas fa-envelope"></i> <%= hc.ctaPrimaryLabel || 'Contact Us' %></a>
+                <a href="<%= hc.ctaSecondaryUrl || '/services' %>" class="btn btn-outline btn-large"><i class="fas fa-concierge-bell"></i> <%= hc.ctaSecondaryLabel || 'Our Services' %></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

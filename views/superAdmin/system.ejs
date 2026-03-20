@@ -1,0 +1,48 @@
+<%- include('../partials/admin-header', { currentPage: 'super-system', user: user }) %>
+
+<section class="system-page">
+  <div class="container">
+    <h1>System Overview</h1>
+    <p>Node runtime, memory profile, and database connection health.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Runtime</h3>
+        <p><strong>Node Version:</strong> <%= nodeVersion %></p>
+        <p><strong>Uptime:</strong> <%= Math.floor(uptime / 3600) %>h <%= Math.floor((uptime % 3600) / 60) %>m <%= Math.floor(uptime % 60) %>s</p>
+        <p><strong>Database:</strong> <span class="badge <%= dbStatus === 'Connected' ? 'ok' : 'bad' %>"><%= dbStatus %></span></p>
+      </div>
+
+      <div class="card">
+        <h3>Memory Usage</h3>
+        <p><strong>RSS:</strong> <%= (memoryUsage.rss / 1024 / 1024).toFixed(2) %> MB</p>
+        <p><strong>Heap Total:</strong> <%= (memoryUsage.heapTotal / 1024 / 1024).toFixed(2) %> MB</p>
+        <p><strong>Heap Used:</strong> <%= (memoryUsage.heapUsed / 1024 / 1024).toFixed(2) %> MB</p>
+        <p><strong>External:</strong> <%= (memoryUsage.external / 1024 / 1024).toFixed(2) %> MB</p>
+      </div>
+    </div>
+
+    <div class="actions">
+      <a href="/admin/super/database" class="btn btn-primary">Open Database Manager</a>
+      <a href="/admin/super/logs" class="btn btn-light">Open Logs Viewer</a>
+    </div>
+  </div>
+</section>
+
+<style>
+.system-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;background:#eef1f5}
+.badge.ok{background:#d1f3df;color:#0a6e2a}
+.badge.bad{background:#ffe1e1;color:#9b1313}
+.actions{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;display:inline-block}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+@media (max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+
+<%- include('../partials/admin-footer') %>
+
+

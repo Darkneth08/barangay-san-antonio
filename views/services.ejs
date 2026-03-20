@@ -1,0 +1,276 @@
+<%- include('partials/header', { currentPage: 'services' }) %>
+<%
+const wc = (typeof websiteContent !== 'undefined' && websiteContent) ? websiteContent : {};
+const serviceList = Array.isArray(services) ? services : [];
+const activeServices = serviceList.filter((service) => service && service.isActive !== false);
+const displayServices = activeServices.length > 0 ? activeServices : serviceList;
+const serviceCategories = [...new Set(displayServices.map((service) => service.category || 'General').filter(Boolean))];
+const officeAddress = wc.contactAddress || 'Barangay Hall Main Office';
+const officeHours = wc.officeHoursWeekday || 'Monday - Friday: 8:00 AM - 5:00 PM';
+const officePhone = wc.contactPhonePrimary || '(082) 221 9563';
+const officeEmail = wc.contactEmailPrimary || 'info@barangaysanantonio.gov.ph';
+const servicesWithForms = displayServices.filter((service) => String(service.formUrl || '').trim()).length;
+const parseRequirements = (raw) => String(raw || '')
+  .split(/\r?\n|,|;/)
+  .map((item) => item.trim())
+  .filter(Boolean);
+%>
+
+<section class="page-header">
+    <div class="container">
+        <h1>Barangay Services Portal</h1>
+        <div class="breadcrumb">
+            <a href="/">Home</a> <i class="fas fa-chevron-right"></i> <span>Services</span>
+        </div>
+    </div>
+</section>
+
+<section class="services-portal">
+    <div class="container">
+        <div class="services-hero">
+            <div class="services-hero-copy">
+                <span class="eyebrow">Resident Service Guide</span>
+                <h2>Requirements, fees, processing time, office details, and follow-up guidance in one page.</h2>
+                <p>Use this page to review what you need before visiting the barangay office. Each service card includes who can apply, where to process it, expected turnaround time, and how to request updates.</p>
+                <div class="hero-actions">
+                    <a href="/contact" class="btn btn-primary"><i class="fas fa-envelope"></i> Ask the Office</a>
+                    <a href="#services-directory" class="btn btn-secondary"><i class="fas fa-list-ul"></i> Browse Services</a>
+                </div>
+            </div>
+
+            <div class="services-summary-card">
+                <h3>Quick Overview</h3>
+                <div class="summary-stats">
+                    <div class="summary-stat">
+                        <strong><%= displayServices.length %></strong>
+                        <span>Services Listed</span>
+                    </div>
+                    <div class="summary-stat">
+                        <strong><%= serviceCategories.length || 1 %></strong>
+                        <span>Categories</span>
+                    </div>
+                    <div class="summary-stat">
+                        <strong><%= servicesWithForms %></strong>
+                        <span>With Form Links</span>
+                    </div>
+                </div>
+                <ul class="summary-info">
+                    <li><i class="fas fa-map-marker-alt"></i> <span><%= officeAddress %></span></li>
+                    <li><i class="fas fa-clock"></i> <span><%= officeHours %></span></li>
+                    <li><i class="fas fa-phone-alt"></i> <span><%= officePhone %></span></li>
+                    <li><i class="fas fa-envelope"></i> <span><%= officeEmail %></span></li>
+                </ul>
+            </div>
+        </div>
+
+        <% if (serviceCategories.length > 0) { %>
+            <div class="services-category-bar">
+                <% serviceCategories.forEach((category) => { %>
+                    <a href="#category-<%= category.toLowerCase().replace(/[^a-z0-9]+/g, '-') %>"><%= category %></a>
+                <% }) %>
+            </div>
+        <% } %>
+
+        <div class="services-layout" id="services-directory">
+            <div class="services-main">
+                <% if (displayServices.length > 0) { %>
+                    <% serviceCategories.forEach((category) => { %>
+                        <% const categoryServices = displayServices.filter((service) => (service.category || 'General') === category); %>
+                        <section class="service-category-section" id="category-<%= category.toLowerCase().replace(/[^a-z0-9]+/g, '-') %>">
+                            <div class="section-heading">
+                                <h3><%= category %></h3>
+                                <p><%= categoryServices.length %> service<%= categoryServices.length === 1 ? '' : 's' %> available in this category.</p>
+                            </div>
+
+                            <div class="services-grid-portal">
+                                <% categoryServices.forEach((service, index) => { %>
+                                    <% const requirements = parseRequirements(service.requirements); %>
+                                    <article class="service-portal-card">
+                                        <div class="service-card-top">
+                                            <div class="service-icon-wrap">
+                                                <i class="fas <%= index % 4 === 0 ? 'fa-id-card' : index % 4 === 1 ? 'fa-file-signature' : index % 4 === 2 ? 'fa-certificate' : 'fa-folder-open' %>"></i>
+                                            </div>
+                                            <div>
+                                                <span class="service-category-chip"><%= service.category || 'General' %></span>
+                                                <h4><%= service.name %></h4>
+                                            </div>
+                                        </div>
+
+                                        <p class="service-description"><%= service.description %></p>
+
+                                        <div class="service-data-grid">
+                                            <div class="service-data-box">
+                                                <span class="label">Fee</span>
+                                                <strong><%= service.fee || 'Free' %></strong>
+                                            </div>
+                                            <div class="service-data-box">
+                                                <span class="label">Processing Time</span>
+                                                <strong><%= service.duration || 'Same day' %></strong>
+                                            </div>
+                                            <div class="service-data-box">
+                                                <span class="label">Office Location</span>
+                                                <strong><%= service.officeLocation || officeAddress %></strong>
+                                            </div>
+                                            <div class="service-data-box">
+                                                <span class="label">Who Can Apply</span>
+                                                <strong><%= service.whoCanApply || 'All residents or authorized representatives' %></strong>
+                                            </div>
+                                        </div>
+
+                                        <div class="service-requirements-block">
+                                            <h5><i class="fas fa-clipboard-check"></i> Requirements</h5>
+                                            <% if (requirements.length > 0) { %>
+                                                <ul class="requirements-list">
+                                                    <% requirements.forEach((item) => { %>
+                                                        <li><%= item %></li>
+                                                    <% }) %>
+                                                </ul>
+                                            <% } else { %>
+                                                <p class="muted-note">No specific requirements listed. Confirm with the barangay office before visiting.</p>
+                                            <% } %>
+                                        </div>
+
+                                        <div class="service-footer-meta">
+                                            <div class="tracking-box">
+                                                <span class="label">Status / Tracking</span>
+                                                <p><%= service.trackingInfo || 'Visit or message the barangay office to follow up your request.' %></p>
+                                            </div>
+                                            <div class="service-actions-row">
+                                                <% if (service.formUrl) { %>
+                                                    <a href="<%= service.formUrl %>" target="_blank" rel="noopener" class="btn btn-primary">
+                                                        <i class="fas fa-download"></i> Download Form
+                                                    </a>
+                                                <% } else { %>
+                                                    <a href="/contact" class="btn btn-secondary">
+                                                        <i class="fas fa-file-download"></i> Request Form
+                                                    </a>
+                                                <% } %>
+                                                <a href="/contact" class="btn btn-secondary">
+                                                    <i class="fas fa-phone-alt"></i> Follow Up
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </article>
+                                <% }) %>
+                            </div>
+                        </section>
+                    <% }) %>
+                <% } else { %>
+                    <div class="empty-services-state">
+                        <i class="fas fa-concierge-bell"></i>
+                        <h3>Service directory is being updated</h3>
+                        <p>The barangay office has not published service records yet. Please contact the office directly for current requirements, fees, and processing schedules.</p>
+                        <a href="/contact" class="btn btn-primary"><i class="fas fa-envelope"></i> Contact the Office</a>
+                    </div>
+                <% } %>
+            </div>
+
+            <aside class="services-side-panel">
+                <div class="side-card">
+                    <h3><i class="fas fa-route"></i> How To Process a Request</h3>
+                    <ol class="process-list">
+                        <li>Review the listed requirements and prepare photocopies if needed.</li>
+                        <li>Visit the barangay office during working hours or contact the office first for confirmation.</li>
+                        <li>Submit your documents, fill out the request form, and keep the reference details if provided.</li>
+                        <li>Use the listed tracking guidance or contact the office for status updates and release schedule.</li>
+                    </ol>
+                </div>
+
+                <div class="side-card">
+                    <h3><i class="fas fa-briefcase"></i> Service Counter Details</h3>
+                    <ul class="summary-info">
+                        <li><i class="fas fa-map-pin"></i> <span><%= officeAddress %></span></li>
+                        <li><i class="fas fa-business-time"></i> <span><%= officeHours %></span></li>
+                        <li><i class="fas fa-phone-alt"></i> <span><%= officePhone %></span></li>
+                        <li><i class="fas fa-envelope-open-text"></i> <span><%= officeEmail %></span></li>
+                    </ul>
+                </div>
+
+                <div class="side-card highlight-card">
+                    <h3><i class="fas fa-circle-info"></i> Before You Visit</h3>
+                    <p>Bring a valid ID, supporting documents, and enough time for verification. If you are representing someone else, bring an authorization letter if required.</p>
+                    <a href="/contact" class="btn btn-primary btn-block">Ask for Clarification</a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+<style>
+.services-portal{padding:64px 0 86px;background:
+  radial-gradient(circle at top left, rgba(230,126,34,.08), transparent 28%),
+  radial-gradient(circle at bottom right, rgba(52,152,219,.08), transparent 32%),
+  linear-gradient(180deg,#f7f9fc,#edf2f8)}
+.services-hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,.9fr);gap:24px;align-items:stretch;margin-bottom:28px}
+.services-hero-copy,.services-summary-card,.service-portal-card,.side-card{background:#fff;border:1px solid #dbe4ef;border-radius:22px;box-shadow:0 14px 34px rgba(20,42,64,.08)}
+.services-hero-copy{padding:34px 34px 32px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#eef4fb;color:#345270;font-size:.82rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px}
+.services-hero-copy h2{font-size:2.25rem;line-height:1.22;color:#1f3349;margin-bottom:14px}
+.services-hero-copy p{font-size:1.08rem;line-height:1.82;color:#53667a;max-width:760px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.services-summary-card{padding:28px}
+.services-summary-card h3{font-size:1.35rem;color:#213b56;margin-bottom:18px}
+.summary-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.summary-stat{background:#f7fafc;border:1px solid #e2eaf4;border-radius:16px;padding:16px 12px;text-align:center}
+.summary-stat strong{display:block;font-size:1.55rem;color:#e67e22}
+.summary-stat span{font-size:.86rem;color:#577086}
+.summary-info{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.summary-info li{display:flex;gap:12px;align-items:flex-start;color:#40576d;line-height:1.65}
+.summary-info i{color:#e67e22;margin-top:4px}
+.services-category-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+.services-category-bar a{padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #d6e0eb;color:#29445f;text-decoration:none;font-weight:700}
+.services-category-bar a:hover{background:#f3f8fd;border-color:#e67e22}
+.services-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,.8fr);gap:24px;align-items:start}
+.services-main{display:grid;gap:26px}
+.service-category-section{display:grid;gap:16px}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.section-heading h3{font-size:1.6rem;color:#1d334a;margin:0}
+.section-heading p{margin:0;color:#5f7388}
+.services-grid-portal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.service-portal-card{padding:24px;display:grid;gap:18px}
+.service-card-top{display:flex;gap:14px;align-items:flex-start}
+.service-icon-wrap{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#2c3e50,#e67e22);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.35rem;flex-shrink:0;box-shadow:0 12px 22px rgba(44,62,80,.18)}
+.service-category-chip{display:inline-block;margin-bottom:6px;padding:5px 10px;border-radius:999px;background:#eef4fb;color:#35506b;font-size:.76rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.service-portal-card h4{font-size:1.35rem;line-height:1.32;color:#1d334a;margin:0}
+.service-description{margin:0;color:#506478;line-height:1.82;font-size:1rem}
+.service-data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.service-data-box{padding:14px;border-radius:16px;background:#f8fbfe;border:1px solid #e3ebf4}
+.service-data-box .label,.tracking-box .label{display:block;font-size:.76rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#6b8097;margin-bottom:6px}
+.service-data-box strong{font-size:.97rem;line-height:1.55;color:#243b54}
+.service-requirements-block{padding:18px;border-radius:18px;background:linear-gradient(180deg,#fffaf4,#fff);border:1px solid #f3e1cb}
+.service-requirements-block h5{margin:0 0 12px;color:#9a5c19;font-size:1rem}
+.service-requirements-block h5 i{margin-right:8px}
+.requirements-list{margin:0;padding-left:18px;display:grid;gap:8px;color:#465c73}
+.muted-note{margin:0;color:#61758a}
+.service-footer-meta{display:grid;gap:14px}
+.tracking-box{padding:16px;border-radius:16px;background:#f5f8fc;border:1px solid #e1e8f2}
+.tracking-box p{margin:0;color:#506579;line-height:1.75}
+.service-actions-row{display:flex;gap:10px;flex-wrap:wrap}
+.services-side-panel{display:grid;gap:16px;position:sticky;top:96px}
+.side-card{padding:22px}
+.side-card h3{font-size:1.15rem;color:#223a54;margin-bottom:14px}
+.process-list{margin:0;padding-left:20px;display:grid;gap:10px;color:#486076;line-height:1.8}
+.highlight-card{background:linear-gradient(135deg,#24384e,#395a75);border-color:#24384e}
+.highlight-card h3,.highlight-card p{color:#fff}
+.highlight-card p{opacity:.92}
+.empty-services-state{padding:44px 32px;text-align:center;background:#fff;border:1px solid #dbe4ef;border-radius:22px;box-shadow:0 14px 34px rgba(20,42,64,.08)}
+.empty-services-state i{font-size:3rem;color:#e67e22;margin-bottom:14px}
+.empty-services-state h3{font-size:1.6rem;color:#223a54}
+.empty-services-state p{max-width:720px;margin:0 auto 18px;color:#566a80}
+@media (max-width:1200px){
+  .services-hero,.services-layout{grid-template-columns:1fr}
+  .services-side-panel{position:static}
+}
+@media (max-width:980px){
+  .services-grid-portal{grid-template-columns:1fr}
+}
+@media (max-width:768px){
+  .services-portal{padding:42px 0 62px}
+  .services-hero-copy,.services-summary-card,.service-portal-card,.side-card{padding:18px}
+  .services-hero-copy h2{font-size:1.72rem}
+  .summary-stats,.service-data-grid{grid-template-columns:1fr}
+  .section-heading{align-items:flex-start}
+}
+</style>
+
+<%- include('partials/footer') %>

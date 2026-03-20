@@ -1,0 +1,50 @@
+﻿<%- include('../partials/header', { currentPage: 'user-announcements', user: user }) %>
+
+<section class="user-page">
+  <div class="container">
+    <div class="page-head">
+      <h1>Announcements</h1>
+      <a href="/user/dashboard" class="btn btn-light">Back to Dashboard</a>
+    </div>
+
+    <div class="cards">
+      <% if (!announcements || announcements.length === 0) { %>
+        <div class="empty card">No announcements published yet.</div>
+      <% } %>
+
+      <% (announcements || []).forEach(ann => { %>
+        <article class="card ann-card">
+          <div class="ann-head">
+            <span class="badge"><%= ann.category || 'general' %></span>
+            <small><%= new Date(ann.date || ann.createdAt).toLocaleDateString() %></small>
+          </div>
+          <h3><%= ann.title %></h3>
+          <p><%= (ann.content || '').substring(0, 180) %><%= (ann.content || '').length > 180 ? '...' : '' %></p>
+          <div class="ann-meta">
+            <span><i class="far fa-eye"></i> <%= ann.views || 0 %></span>
+            <span><i class="far fa-heart"></i> <%= ann.likes || 0 %></span>
+          </div>
+          <a class="btn btn-primary" href="/user/announcements/<%= ann._id %>">Read Details</a>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<style>
+.user-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.ann-card h3{margin:8px 0}
+.ann-head{display:flex;justify-content:space-between;align-items:center;color:#666}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef1f5;text-transform:capitalize}
+.ann-meta{display:flex;gap:10px;color:#666;font-size:.9rem;margin-bottom:10px}
+.btn{border:none;border-radius:8px;padding:9px 12px;text-decoration:none;display:inline-block}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.empty{text-align:center;color:#777}
+@media (max-width:700px){.page-head{flex-direction:column;align-items:flex-start}}
+</style>
+
+<%- include('../partials/footer') %>

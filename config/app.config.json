@@ -1,0 +1,20 @@
+{
+  "appName": "Barangay San Antonio Website",
+  "tooling": {
+    "typescript": true,
+    "sqlReporting": true,
+    "pythonHelpers": true,
+    "structuredConfig": true
+  },
+  "sharedWebsiteContentDefaults": {
+    "establishedYear": 1950,
+    "contactAddress": "3JRH+HC4, Davao City, Davao del Sur, Philippines",
+    "contactPhonePrimary": "(082) 221 9563",
+    "contactPhoneSecondary": "+63 917 123 4567",
+    "contactEmailPrimary": "info@barangaysanantonio.gov.ph",
+    "contactEmailSecondary": "support@barangaysanantonio.gov.ph",
+    "officeHoursWeekday": "Monday - Friday: 8:00 AM - 5:00 PM",
+    "officeHoursWeekend": "Saturday: 8:00 AM - 12:00 PM",
+    "mapEmbedUrl": "https://maps.google.com/maps?q=7.0913968,125.6285826&z=17&output=embed"
+  }
+}

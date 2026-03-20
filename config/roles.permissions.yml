@@ -1,0 +1,50 @@
+adminPanelRoles:
+  - admin
+  - treasurer
+  - assistant-treasurer
+  - secretary
+  - assistant-secretary
+
+roleLabels:
+  super-admin: Super Admin
+  admin: Admin User
+  treasurer: Treasurer
+  assistant-treasurer: Assistant Treasurer
+  secretary: Secretary
+  assistant-secretary: Assistant Secretary
+  user: Public User
+
+defaultRolePermissions:
+  super-admin:
+    - manage-system
+  admin:
+    - manage-content
+    - manage-announcements
+    - manage-officials
+    - manage-services
+    - manage-correspondence
+    - manage-bookings
+  treasurer:
+    - manage-bookings
+    - manage-drivers
+    - manage-collections
+    - manage-disbursements
+    - manage-budgets
+  assistant-treasurer:
+    - manage-bookings
+    - manage-drivers
+    - manage-collections
+  secretary:
+    - manage-content
+    - manage-announcements
+    - manage-officials
+    - manage-services
+    - manage-correspondence
+  assistant-secretary:
+    - manage-content
+    - manage-announcements
+    - manage-correspondence
+  user:
+    - view-announcements
+    - view-services
+    - send-messages

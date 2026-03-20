@@ -1,0 +1,209 @@
+<%- include('../../partials/admin-header', { currentPage: 'super-users', user: sessionUser }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="page-head">
+      <div>
+        <h1>User Management</h1>
+        <p>Full CRUD for super admins, admins, treasurer/secretary staff, and users.</p>
+        <small style="color:#6a7788;">Stored passwords are encrypted and never displayed. Use a one-time reset link or assign a new password that must be changed on next login.</small>
+      </div>
+      <a class="btn btn-primary" href="/admin/super/users/create"><i class="fas fa-user-plus"></i> Create User</a>
+    </div>
+
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="alert alert-success"><i class="fas fa-check-circle"></i> <%= success %></div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-error"><i class="fas fa-exclamation-circle"></i> <%= error %></div>
+    <% } %>
+
+    <div class="stats-grid">
+      <div class="stat"><span>Total</span><strong><%= stats.total %></strong></div>
+      <div class="stat"><span>Super Admins</span><strong><%= stats.superAdmins %></strong></div>
+      <div class="stat"><span>Admin Users</span><strong><%= stats.admins %></strong></div>
+      <div class="stat"><span>Treasurers</span><strong><%= stats.treasurers %></strong></div>
+      <div class="stat"><span>Assistant Treasurers</span><strong><%= stats.assistantTreasurers %></strong></div>
+      <div class="stat"><span>Secretaries</span><strong><%= stats.secretaries %></strong></div>
+      <div class="stat"><span>Assistant Secretaries</span><strong><%= stats.assistantSecretaries %></strong></div>
+      <div class="stat"><span>Public Users</span><strong><%= stats.users %></strong></div>
+      <div class="stat"><span>Office Staff</span><strong><%= stats.staffUsers %></strong></div>
+      <div class="stat"><span>Active</span><strong><%= stats.active %></strong></div>
+      <div class="stat"><span>Inactive</span><strong><%= stats.inactive %></strong></div>
+    </div>
+
+    <form method="GET" action="/admin/super/users" class="filters">
+      <input type="text" name="search" placeholder="Search username, name, email" value="<%= filters.search || '' %>">
+      <select name="role">
+        <option value="all" <%= (!filters.role || filters.role === 'all') ? 'selected' : '' %>>All Roles</option>
+        <option value="super-admin" <%= filters.role === 'super-admin' ? 'selected' : '' %>>Super Admin</option>
+        <option value="admin" <%= filters.role === 'admin' ? 'selected' : '' %>>Admin User</option>
+        <option value="treasurer" <%= filters.role === 'treasurer' ? 'selected' : '' %>>Treasurer</option>
+        <option value="assistant-treasurer" <%= filters.role === 'assistant-treasurer' ? 'selected' : '' %>>Assistant Treasurer</option>
+        <option value="secretary" <%= filters.role === 'secretary' ? 'selected' : '' %>>Secretary</option>
+        <option value="assistant-secretary" <%= filters.role === 'assistant-secretary' ? 'selected' : '' %>>Assistant Secretary</option>
+        <option value="user" <%= filters.role === 'user' ? 'selected' : '' %>>Public User</option>
+      </select>
+      <select name="status">
+        <option value="all" <%= (!filters.status || filters.status === 'all') ? 'selected' : '' %>>All Status</option>
+        <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Active</option>
+        <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+      </select>
+      <button class="btn btn-secondary" type="submit">Filter</button>
+      <a class="btn btn-light" href="/admin/super/users">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% const roleLabelMap = { 'super-admin': 'Super Admin', admin: 'Admin User', treasurer: 'Treasurer', 'assistant-treasurer': 'Assistant Treasurer', secretary: 'Secretary', 'assistant-secretary': 'Assistant Secretary', user: 'Public User' }; %>
+          <% if (users.length === 0) { %>
+            <tr><td colspan="5" class="empty">No users found.</td></tr>
+          <% } %>
+          <% users.forEach(u => { %>
+            <tr>
+              <td data-label="User">
+                <div class="user-cell">
+                  <img src="/uploads/<%= u.profileImage || 'default-user.jpg' %>" alt="<%= u.fullName %>">
+                  <div>
+                    <strong><%= u.fullName %></strong>
+                    <div>@<%= u.username %></div>
+                    <small><%= u.email %></small>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Role"><span class="badge"><%= roleLabelMap[u.role] || u.role %></span></td>
+              <td data-label="Status">
+                <span class="badge <%= u.isActive ? 'ok' : 'bad' %>"><%= u.isActive ? 'Active' : 'Inactive' %></span>
+              </td>
+              <td data-label="Created"><%= new Date(u.createdAt).toLocaleDateString() %></td>
+              <td data-label="Actions">
+                <div class="actions">
+                  <a class="btn btn-light" href="/admin/super/users/view/<%= u._id %>">View</a>
+                  <a class="btn btn-light" href="/admin/super/users/edit/<%= u._id %>">Edit</a>
+                  <button class="btn btn-warning" onclick="toggleStatus('<%= u._id %>')">Toggle</button>
+                  <button class="btn btn-secondary" onclick="resetPassword('<%= u._id %>')">Reset Password</button>
+                  <button class="btn btn-danger" onclick="deleteUser('<%= u._id %>')">Delete</button>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page { background:#f5f7fb; min-height:100vh; padding:24px 0 40px; }
+.page-head { display:flex; justify-content:space-between; gap:16px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
+.page-head h1 { margin:0; }
+.page-head p { margin:4px 0 0; color:#666; }
+.page-head small { display:block; line-height:1.55; }
+.stats-grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); margin-bottom:16px; }
+.stat { background:#fff; border-radius:10px; padding:12px; border:1px solid #e7e9ee; }
+.stat span { display:block; color:#777; font-size:.85rem; }
+.stat strong { font-size:1.3rem; color:#243041; }
+.filters { display:grid; grid-template-columns:2fr 1fr 1fr auto auto; gap:10px; margin-bottom:16px; }
+.filters input,.filters select { width:100%; padding:10px 12px; border:1px solid #cfd5df; border-radius:8px; }
+.table-wrap { background:#fff; border-radius:12px; overflow:auto; border:1px solid #e7e9ee; }
+table { width:100%; border-collapse:collapse; min-width:900px; }
+th,td { padding:12px; border-bottom:1px solid #eef1f5; vertical-align:top; }
+th { background:#2c3e50; color:#fff; text-align:left; }
+.user-cell { display:flex; gap:10px; align-items:center; }
+.user-cell img { width:40px; height:40px; border-radius:50%; object-fit:cover; }
+.badge { display:inline-block; padding:4px 9px; border-radius:999px; background:#edf2f7; font-size:.8rem; text-transform:capitalize; }
+.badge.ok { background:#d1f3df; color:#0a6e2a; }
+.badge.bad { background:#ffe1e1; color:#9b1313; }
+.actions { display:flex; flex-wrap:wrap; gap:6px; }
+.alert { border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+.alert-success { background:#d7f7df; color:#196b2e; }
+.alert-error { background:#ffe1e1; color:#8a1d1d; }
+.btn { border:none; border-radius:8px; padding:8px 12px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; }
+.btn-primary { background:#e67e22; color:#fff; }
+.btn-secondary { background:#607087; color:#fff; }
+.btn-warning { background:#f5a623; color:#fff; }
+.btn-danger { background:#d83a3a; color:#fff; }
+.btn-light { background:#eef1f5; color:#243041; }
+.empty { text-align:center; color:#777; }
+@media (max-width:900px){
+  .filters { grid-template-columns:1fr; }
+  .page-head { flex-direction:column; align-items:flex-start; }
+}
+@media (max-width:760px){
+  .admin-page { padding:16px 0 28px; }
+  .page-head { align-items:stretch; }
+  .page-head .btn { width:100%; }
+  .stats-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .table-wrap { background:transparent; border:none; overflow:visible; }
+  table, tbody, tr, td { display:block; width:100%; }
+  table { min-width:0; }
+  thead { display:none; }
+  tbody { display:grid; gap:12px; }
+  tr { background:#fff; border:1px solid #e7e9ee; border-radius:12px; padding:12px; box-shadow:0 10px 24px rgba(27, 43, 58, 0.06); }
+  td { padding:0 0 10px; border:none; }
+  td:last-child { padding-bottom:0; }
+  td::before {
+    content: attr(data-label);
+    display:block;
+    margin-bottom:4px;
+    color:#6b7d92;
+    font-size:.72rem;
+    font-weight:800;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+  }
+  .user-cell { align-items:flex-start; }
+  .user-cell img { width:46px; height:46px; }
+  .actions { gap:8px; }
+  .actions .btn { flex:1 1 calc(50% - 8px); min-width:0; }
+}
+@media (max-width:520px){
+  .stats-grid { grid-template-columns:1fr; }
+  .actions .btn { flex-basis:100%; }
+}
+</style>
+
+<script>
+async function resetPassword(id) {
+  if (!confirm('Generate a one-time password reset link for this user?')) return;
+  const res = await fetch('/admin/super/users/reset-password/' + id, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) {
+    if (navigator.clipboard && data.resetUrl) {
+      try { await navigator.clipboard.writeText(data.resetUrl); } catch (err) {}
+    }
+    alert((data.message || 'Password reset successful') + '\nReset link: ' + data.resetUrl + '\nThe link has been copied if clipboard access is available.');
+  } else {
+    alert(data.error || 'Failed to reset password');
+  }
+}
+
+async function toggleStatus(id) {
+  const res = await fetch('/admin/super/users/toggle-status/' + id, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) location.reload();
+  else alert(data.error || 'Failed');
+}
+
+async function deleteUser(id) {
+  if (!confirm('Delete this user account?')) return;
+  const res = await fetch('/admin/super/users/delete/' + id, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
+  const data = await res.json();
+  if (data.success) location.reload();
+  else alert(data.error || 'Failed');
+}
+</script>
+
+<%- include('../../partials/admin-footer') %>
+
+

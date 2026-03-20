@@ -1,0 +1,39 @@
+﻿<%- include('partials/header', { currentPage: 'search', user: user }) %>
+
+<section class="page-section">
+  <div class="container">
+    <h1>Search Results</h1>
+    <p>Query: <strong><%= query %></strong></p>
+
+    <div class="card">
+      <h2>Announcements</h2>
+      <% if (!announcements || announcements.length === 0) { %>
+        <p>No matching announcements.</p>
+      <% } %>
+      <ul>
+        <% (announcements || []).forEach(ann => { %>
+          <li><a href="/news/<%= ann._id %>"><%= ann.title %></a></li>
+        <% }) %>
+      </ul>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h2>Services</h2>
+      <% if (!services || services.length === 0) { %>
+        <p>No matching services.</p>
+      <% } %>
+      <ul>
+        <% (services || []).forEach(s => { %>
+          <li><%= s.name %></li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.page-section{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:16px}
+</style>
+
+<%- include('partials/footer') %>

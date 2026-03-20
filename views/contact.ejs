@@ -1,0 +1,112 @@
+<%- include('partials/header', { currentPage: 'contact' }) %>
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <h1>Contact Us</h1>
+        <div class="breadcrumb">
+            <a href="/">Home</a> <i class="fas fa-chevron-right"></i> <span>Contact</span>
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section class="contact-section">
+    <div class="container">
+        <div class="contact-grid">
+            <!-- Contact Information -->
+            <div class="contact-info">
+                <h2>Get in Touch</h2>
+                <p>Have questions or concerns? We're here to help and answer any questions you might have.</p>
+                
+                <div class="info-items">
+                    <div class="info-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div>
+                            <h3>Address</h3>
+                            <p><%= (websiteContent && websiteContent.contactAddress) || '3JRH+HC4, Davao City, Davao del Sur, Philippines' %></p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <i class="fas fa-phone-alt"></i>
+                        <div>
+                            <h3>Phone</h3>
+                            <p><%= (websiteContent && websiteContent.contactPhonePrimary) || '(082) 221 9563' %></p>
+                            <p><%= (websiteContent && websiteContent.contactPhoneSecondary) || '+63 917 123 4567' %></p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <i class="fas fa-envelope"></i>
+                        <div>
+                            <h3>Email</h3>
+                            <p><%= (websiteContent && websiteContent.contactEmailPrimary) || 'info@barangaysanantonio.gov.ph' %></p>
+                            <p><%= (websiteContent && websiteContent.contactEmailSecondary) || 'support@barangaysanantonio.gov.ph' %></p>
+                        </div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <i class="fas fa-clock"></i>
+                        <div>
+                            <h3>Office Hours</h3>
+                            <p><%= (websiteContent && websiteContent.officeHoursWeekday) || 'Monday - Friday: 8:00 AM - 5:00 PM' %></p>
+                            <p><%= (websiteContent && websiteContent.officeHoursWeekend) || 'Saturday: 8:00 AM - 12:00 PM' %></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contact Form -->
+            <div class="contact-form-container">
+                <h2>Send us a Message</h2>
+                
+                <% if (success) { %>
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        Thank you for your message! We'll get back to you soon.
+                    </div>
+                <% } %>
+                
+                <% if (error) { %>
+                    <div class="alert alert-error">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <%= error %>
+                    </div>
+                <% } %>
+                
+                <form action="/contact" method="POST" class="contact-form">
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" name="name" required placeholder="Enter your full name" value="<%= formData && formData.name ? formData.name : '' %>">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" required placeholder="Enter your email" value="<%= formData && formData.email ? formData.email : '' %>">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="message">Message *</label>
+                        <textarea id="message" name="message" rows="5" required placeholder="Type your message here..."><%= formData && formData.message ? formData.message : '' %></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-paper-plane"></i> Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Map Section -->
+<section class="map-section">
+    <div class="container">
+        <div class="map-container">
+            <iframe src="<%= (websiteContent && websiteContent.mapEmbedUrl) || 'https://maps.google.com/maps?q=7.0913968,125.6285826&z=17&output=embed' %>" width="100%" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+    </div>
+</section>
+
+<%- include('partials/footer') %>

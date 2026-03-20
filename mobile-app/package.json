@@ -1,0 +1,28 @@
+{
+  "name": "barangay-san-antonio-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "workspace:start": "npm --prefix .. run workspace:start",
+    "workspace:start:clear": "npm --prefix .. run workspace:start:clear",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "expo": "^54.0.0",
+    "expo-constants": "^55.0.7",
+    "expo-device": "^55.0.9",
+    "expo-document-picker": "^55.0.8",
+    "expo-image-picker": "^55.0.12",
+    "expo-notifications": "^55.0.12",
+    "expo-secure-store": "^55.0.8",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  },
+  "devDependencies": {
+    "babel-preset-expo": "^55.0.11"
+  }
+}

@@ -1,0 +1,90 @@
+<%- include('../../partials/admin-header', { currentPage: 'super-users', user: sessionUser }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="head-row">
+      <h1>User Details</h1>
+      <div class="actions">
+        <a href="/admin/super/users/edit/<%= targetUser._id %>" class="btn btn-primary">Edit</a>
+        <button class="btn btn-secondary" onclick="resetPassword('<%= targetUser._id %>')">Reset Password</button>
+        <a href="/admin/super/users" class="btn btn-light">Back</a>
+      </div>
+    </div>
+
+    <div class="card profile-card">
+      <div class="avatar-col">
+        <img src="/uploads/<%= targetUser.profileImage || 'default-user.jpg' %>" alt="avatar">
+      </div>
+      <div class="info-col">
+        <h2><%= targetUser.fullName %></h2>
+        <p>@<%= targetUser.username %></p>
+        <div class="meta"><strong>Email:</strong> <%= targetUser.email %></div>
+        <div class="meta"><strong>Role:</strong> <span class="badge"><%= ({ 'super-admin': 'Super Admin', admin: 'Admin User', treasurer: 'Treasurer', 'assistant-treasurer': 'Assistant Treasurer', secretary: 'Secretary', 'assistant-secretary': 'Assistant Secretary', user: 'Public User' })[targetUser.role] || targetUser.role %></span></div>
+        <div class="meta"><strong>Status:</strong> <span class="badge <%= targetUser.isActive ? 'ok' : 'bad' %>"><%= targetUser.isActive ? 'Active' : 'Inactive' %></span></div>
+        <div class="meta"><strong>Contact:</strong> <%= targetUser.contactNumber || 'N/A' %></div>
+        <div class="meta"><strong>Address:</strong> <%= targetUser.address || 'N/A' %></div>
+        <div class="meta"><strong>Password:</strong> Encrypted and not readable. Use a one-time reset link or assign a password that must be changed on next login.</div>
+        <div class="meta"><strong>Created:</strong> <%= new Date(targetUser.createdAt).toLocaleString() %></div>
+        <div class="meta"><strong>Last Login:</strong> <%= targetUser.lastLogin ? new Date(targetUser.lastLogin).toLocaleString() : 'N/A' %></div>
+        <div class="meta"><strong>Created By:</strong> <%= targetUser.createdBy ? (targetUser.createdBy.fullName || targetUser.createdBy.username) : 'System' %></div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat"><span>Announcements Created</span><strong><%= stats.announcements %></strong></div>
+      <div class="stat"><span>Messages Sent</span><strong><%= stats.messages %></strong></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0 32px}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid #e5e8ef;border-radius:12px;padding:16px}
+.profile-card{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:flex-start}
+.avatar-col img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #e67e22}
+.info-col h2{margin:0 0 2px}
+.info-col p{margin:0 0 8px;color:#666;overflow-wrap:anywhere}
+.meta{margin-bottom:6px;line-height:1.55;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:3px 8px;border-radius:999px;background:#eef1f5;text-transform:capitalize}
+.badge.ok{background:#d1f3df;color:#0a6e2a}
+.badge.bad{background:#ffe1e1;color:#9b1313}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stat{background:#fff;border:1px solid #e5e8ef;border-radius:10px;padding:12px}
+.stat span{color:#666;display:block}
+.stat strong{font-size:1.5rem;color:#243041}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-secondary{background:#607087;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:720px){
+  .admin-page{padding:16px 0 28px}
+  .head-row{align-items:stretch}
+  .actions > *{flex:1 1 100%;text-align:center}
+  .profile-card{grid-template-columns:1fr}
+  .avatar-col{text-align:center}
+  .avatar-col img{width:96px;height:96px}
+  .stats-grid{grid-template-columns:1fr}
+}
+</style>
+
+<script>
+async function resetPassword(id) {
+  if (!confirm('Generate a one-time password reset link for this user?')) return;
+  const res = await fetch('/admin/super/users/reset-password/' + id, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) {
+    if (navigator.clipboard && data.resetUrl) {
+      try { await navigator.clipboard.writeText(data.resetUrl); } catch (err) {}
+    }
+    alert((data.message || 'Password reset successful') + '\nReset link: ' + data.resetUrl + '\nThe link has been copied if clipboard access is available.');
+  } else {
+    alert(data.error || 'Failed to reset password');
+  }
+}
+</script>
+
+<%- include('../../partials/admin-footer') %>
+
+

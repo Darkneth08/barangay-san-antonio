@@ -1,0 +1,1240 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-treasury', user: user }) %>
+
+<%
+  const money = (value) => Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const live = insights || {};
+  const report = treasuryReport || {};
+  const statusBreakdown = live.statusBreakdown || {};
+  const budgetUtilization = Number(live.budgetUtilization || 0);
+  const budgetWidth = Math.max(0, Math.min(100, budgetUtilization));
+  const dueSoonEntries = Array.isArray(live.dueSoonEntries) ? live.dueSoonEntries : [];
+  const overdueEntries = Array.isArray(live.overdueEntries) ? live.overdueEntries : [];
+  const unpaidEntries = Array.isArray(live.unpaidEntries) ? live.unpaidEntries : [];
+  const fundBalances = Array.isArray(live.fundBalances) ? live.fundBalances : [];
+  const categoryBalances = Array.isArray(live.categoryBalances) ? live.categoryBalances : [];
+  const budgetLineBalances = Array.isArray(live.budgetLineBalances) ? live.budgetLineBalances : [];
+  const overBudgetLines = Array.isArray(live.overBudgetLines) ? live.overBudgetLines : [];
+  const nearLimitLines = Array.isArray(live.nearLimitLines) ? live.nearLimitLines : [];
+  const closingSnapshotList = Array.isArray(closingLogs) ? closingLogs : [];
+  const emptyState = emptyStateMap || {};
+  const nextRefs = nextReferenceMap || {};
+  const referenceExamples = {
+    collections: 'COL',
+    disbursements: 'DIS',
+    budgets: 'BUD'
+  };
+  const formatDateTime = (value) => {
+    if (!value) return 'Not recorded';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Not recorded';
+    return date.toLocaleString('en-PH');
+  };
+  const formatFileSize = (value) => {
+    const size = Number(value || 0);
+    if (!Number.isFinite(size) || size <= 0) return 'Size unavailable';
+    if (size >= 1024 * 1024) return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    if (size >= 1024) return `${(size / 1024).toFixed(1)} KB`;
+    return `${size} B`;
+  };
+  const statusOptions = ['draft', 'pending', 'returned', 'approved', 'rejected', 'completed', 'archived', 'cancelled'];
+  const buildTreasuryReportQuery = (overrides = {}) => {
+    const params = new URLSearchParams();
+    const period = Object.prototype.hasOwnProperty.call(overrides, 'period') ? overrides.period : (report.period || 'month');
+    const series = Object.prototype.hasOwnProperty.call(overrides, 'series') ? overrides.series : (report.series || 'monthly');
+    const start = Object.prototype.hasOwnProperty.call(overrides, 'start') ? overrides.start : (report.startInput || '');
+    const end = Object.prototype.hasOwnProperty.call(overrides, 'end') ? overrides.end : (report.endInput || '');
+    params.set('treasuryPeriod', period || 'month');
+    params.set('treasurySeries', series || 'monthly');
+    if ((period || '').toLowerCase() === 'custom') {
+      if (start) params.set('treasuryStart', start);
+      if (end) params.set('treasuryEnd', end);
+    }
+    return params.toString();
+  };
+  const sections = [
+    { key: 'collections', title: 'Collections Ledger' },
+    { key: 'disbursements', title: 'Disbursements Ledger' },
+    { key: 'budgets', title: 'Budget Allocation Ledger' }
+  ];
+%>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="page-head">
+      <div>
+        <h1>Treasury Operations Hub</h1>
+        <p>Real-time treasury workbench for day-to-day barangay finance operations.</p>
+      </div>
+      <div class="head-actions">
+        <button type="button" id="printReportBtn" class="btn btn-light">Print Report</button>
+        <a href="/admin/treasury/export/csv?<%= buildTreasuryReportQuery() %>" class="btn btn-secondary" id="exportCsvBtn" data-base-href="/admin/treasury/export/csv">Export CSV</a>
+        <a href="/admin/dashboard" class="btn btn-light">Back to Dashboard</a>
+      </div>
+    </div>
+
+    <div class="card report-toolbar-card" data-live-query="<%= buildTreasuryReportQuery() %>">
+      <div class="report-toolbar-head">
+        <div class="report-copy">
+          <span class="report-eyebrow">Reporting Period</span>
+          <strong><%= report.activeLabel || 'This Month' %></strong>
+          <small>Use a date window so finance totals, queues, and summaries have clear context.</small>
+        </div>
+        <div class="report-preset-row">
+          <% [
+            { key: 'today', label: 'Today' },
+            { key: 'week', label: 'This Week' },
+            { key: 'month', label: 'This Month' },
+            { key: 'quarter', label: 'This Quarter' },
+            { key: 'year', label: 'This Year' }
+          ].forEach((item) => { %>
+            <a href="/admin/treasury?<%= buildTreasuryReportQuery({ period: item.key }) %>" class="report-chip <%= report.period === item.key ? 'active' : '' %>"><%= item.label %></a>
+          <% }) %>
+        </div>
+      </div>
+      <div class="report-toolbar-body">
+        <form action="/admin/treasury" method="GET" class="report-range-form">
+          <input type="hidden" name="treasuryPeriod" value="custom">
+          <input type="hidden" name="treasurySeries" value="<%= report.series || 'monthly' %>">
+          <label>Start Date
+            <input type="date" name="treasuryStart" value="<%= report.startInput || '' %>">
+          </label>
+          <label>End Date
+            <input type="date" name="treasuryEnd" value="<%= report.endInput || '' %>">
+          </label>
+          <button type="submit" class="btn btn-secondary report-submit">Apply Range</button>
+        </form>
+        <div class="series-switch" aria-label="Report View">
+          <% ['monthly', 'quarterly', 'yearly'].forEach((seriesMode) => { %>
+            <a href="/admin/treasury?<%= buildTreasuryReportQuery({ series: seriesMode }) %>" class="report-chip secondary <%= (report.series || 'monthly') === seriesMode ? 'active' : '' %>"><%= seriesMode.charAt(0).toUpperCase() + seriesMode.slice(1) %> View</a>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <div class="live-strip">
+      <span class="dot" id="syncDot"></span>
+      <strong id="syncLabel">Live Sync Active</strong>
+      <small id="syncedAt">Last sync: <%= live.generatedAt ? new Date(live.generatedAt).toLocaleString() : 'Not yet synced' %></small>
+      <button type="button" id="toggleLiveBtn" class="btn btn-mini">Pause Live</button>
+    </div>
+
+    <% if (success) { %><div class="alert alert-success"><%= success %></div><% } %>
+    <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+
+    <div class="workbench-grid">
+      <article class="card workstation-card">
+        <h3>Daily Treasury Workbench</h3>
+        <div class="workstation-actions">
+          <a href="#section-collections" class="workstation-action">Record Collection</a>
+          <a href="#section-disbursements" class="workstation-action">Record Disbursement</a>
+          <a href="#section-budgets" class="workstation-action">Manage Budget Line</a>
+          <a href="#queue-board" class="workstation-action">Review Pending Queue</a>
+          <a href="/admin/treasury/export/csv?<%= buildTreasuryReportQuery() %>" class="workstation-action" id="jumpExportCsvBtn" data-base-href="/admin/treasury/export/csv">Generate Reports</a>
+          <button type="button" id="jumpPrintReportBtn" class="workstation-action workstation-button">Print Treasury Report</button>
+        </div>
+      </article>
+
+      <article class="card workstation-card" id="queue-board">
+        <h3>Due Dates and Unpaid Review</h3>
+        <div class="queue-snapshot">
+          <span class="queue-pill overdue">Overdue <strong id="boardOverdueCount"><%= overdueEntries.length %></strong></span>
+          <span class="queue-pill due">Due in 7 Days <strong id="boardDueSoonCount"><%= dueSoonEntries.length %></strong></span>
+          <span class="queue-pill pending">Unpaid / Pending <strong id="boardUnpaidCount"><%= unpaidEntries.length %></strong></span>
+        </div>
+        <div class="queue-board-grid">
+          <div>
+            <h4>Needs Attention</h4>
+            <ul class="worklist" id="overdueWorklist">
+              <% if (overdueEntries.length === 0) { %>
+                <li class="empty">No overdue treasury items.</li>
+              <% } %>
+              <% overdueEntries.forEach(item => { %>
+                <li>
+                  <strong><%= item.title || 'Untitled' %></strong>
+                  <small><%= item.sectionLabel %> - <%= item.party || 'N/A' %> - due <%= item.dueDate ? new Date(item.dueDate).toLocaleDateString() : 'N/A' %></small>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+          <div>
+            <h4>Upcoming Due Dates</h4>
+            <ul class="worklist" id="dueSoonWorklist">
+              <% if (dueSoonEntries.length === 0) { %>
+                <li class="empty">No upcoming due items this week.</li>
+              <% } %>
+              <% dueSoonEntries.forEach(item => { %>
+                <li>
+                  <strong><%= item.title || 'Untitled' %></strong>
+                  <small><%= item.sectionLabel %> - <%= item.party || 'N/A' %> - due <%= item.dueDate ? new Date(item.dueDate).toLocaleDateString() : 'N/A' %></small>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <article class="card workstation-card">
+        <h3>Receipts and Document Coverage</h3>
+        <div class="document-kpis">
+          <div class="doc-stat">
+            <span>Attached Files</span>
+            <strong id="attachedFilesCount"><%= Number(live.attachmentCount || 0) %></strong>
+          </div>
+          <div class="doc-stat">
+            <span>Missing Files</span>
+            <strong id="missingFilesCount"><%= Number(live.missingAttachmentCount || 0) %></strong>
+          </div>
+        </div>
+        <p class="document-note">Attach receipt images, PDF vouchers, and supporting spreadsheets directly to treasury entries to keep the workbench audit-ready.</p>
+        <div class="pending-review">
+          <h4>Pending / Unpaid Review</h4>
+          <ul class="worklist" id="unpaidWorklist">
+            <% if (unpaidEntries.length === 0) { %>
+              <li class="empty">No unpaid or pending treasury entries.</li>
+            <% } %>
+            <% unpaidEntries.forEach(item => { %>
+              <li>
+                <strong><%= item.title || 'Untitled' %></strong>
+                <small><%= item.sectionLabel %> - <%= item.party || 'N/A' %> - <%= Number(item.amountValue || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %> - <%= item.status || 'draft' %></small>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+      </article>
+    </div>
+
+    <div class="stats-grid top">
+      <div class="stat"><span>Total Entries</span><strong id="kpiTotalEntries"><%= stats.totalEntries %></strong></div>
+      <div class="stat"><span>Collections</span><strong id="kpiCollections">PHP <%= money(stats.collectionsAmount) %></strong></div>
+      <div class="stat"><span>Disbursements</span><strong id="kpiDisbursements">PHP <%= money(stats.disbursementsAmount) %></strong></div>
+      <div class="stat"><span>Budget Plans</span><strong id="kpiBudgets">PHP <%= money(stats.budgetsAmount) %></strong></div>
+      <div class="stat"><span>Net Balance</span><strong id="kpiNetBalance">PHP <%= money(live.netBalance || 0) %></strong></div>
+    </div>
+
+    <div class="stats-grid mid">
+      <div class="stat soft"><span>Today Inflow</span><strong id="kpiTodayCollections">PHP <%= money(live.todayCollections || 0) %></strong></div>
+      <div class="stat soft"><span>Today Outflow</span><strong id="kpiTodayDisbursements">PHP <%= money(live.todayDisbursements || 0) %></strong></div>
+      <div class="stat soft"><span>Today Net</span><strong id="kpiTodayNet">PHP <%= money(live.todayNet || 0) %></strong></div>
+      <div class="stat soft"><span>Month Inflow</span><strong id="kpiMonthCollections">PHP <%= money(live.monthCollections || 0) %></strong></div>
+      <div class="stat soft"><span>Month Outflow</span><strong id="kpiMonthDisbursements">PHP <%= money(live.monthDisbursements || 0) %></strong></div>
+      <div class="stat soft"><span>Month Net</span><strong id="kpiMonthNet">PHP <%= money(live.monthNet || 0) %></strong></div>
+    </div>
+
+    <div class="insight-grid">
+      <article class="card insight-card">
+        <h3>Operations Queue</h3>
+        <div class="queue-row">
+          <span class="chip draft">Draft: <strong id="kpiDraftCount"><%= statusBreakdown.draft || 0 %></strong></span>
+          <span class="chip pending">Pending: <strong id="kpiPendingCount"><%= live.pendingCount || 0 %></strong></span>
+          <span class="chip approved">Approved: <strong id="kpiApprovedCount"><%= statusBreakdown.approved || 0 %></strong></span>
+          <span class="chip completed">Completed: <strong id="kpiCompletedCount"><%= statusBreakdown.completed || 0 %></strong></span>
+        </div>
+        <p>Overdue Items: <strong id="kpiOverdueCount"><%= live.overdueCount || 0 %></strong></p>
+      </article>
+
+      <article class="card insight-card">
+        <h3>Budget Utilization</h3>
+        <div class="meter"><span id="budgetMeterBar" style="width:<%= budgetWidth %>%"></span></div>
+        <p><strong id="budgetUtilizationValue"><%= budgetUtilization.toFixed(1) %>%</strong> of planned budget used.</p>
+      </article>
+
+      <article class="card insight-card">
+        <h3>Performance Signals</h3>
+        <p>Top Collection Source: <strong id="topCollectionSource"><%= (live.topCollectionSource && live.topCollectionSource.name) || 'N/A' %></strong></p>
+        <small id="topCollectionSourceAmount">PHP <%= money(live.topCollectionSource && live.topCollectionSource.amount) %></small>
+        <p>Top Disbursement Payee: <strong id="topPayee"><%= (live.topDisbursementPayee && live.topDisbursementPayee.name) || 'N/A' %></strong></p>
+        <small id="topPayeeAmount">PHP <%= money(live.topDisbursementPayee && live.topDisbursementPayee.amount) %></small>
+      </article>
+
+      <article class="card insight-card">
+        <h3>Average Ticket Size</h3>
+        <p>Average Collection: <strong id="avgCollection">PHP <%= money(live.averageCollection || 0) %></strong></p>
+        <p>Average Disbursement: <strong id="avgDisbursement">PHP <%= money(live.averageDisbursement || 0) %></strong></p>
+      </article>
+    </div>
+
+    <div class="analytics-grid">
+      <article class="card analytics-card">
+        <h3>Fund Source Tracking</h3>
+        <ul class="balance-list">
+          <% if (fundBalances.length === 0) { %>
+            <li class="empty"><%= emptyState.budgets || 'No fund tracking data available yet.' %></li>
+          <% } %>
+          <% fundBalances.forEach(item => { %>
+            <li>
+              <div>
+                <strong><%= item.name || 'General Fund' %></strong>
+                <small>Allocated PHP <%= money(item.allocated || 0) %> - Spent PHP <%= money(item.spent || 0) %></small>
+              </div>
+              <div class="balance-meta">
+                <span class="balance-pill <%= item.available < 0 ? 'over' : (Number(item.utilization || 0) >= 85 ? 'warning' : 'ok') %>">
+                  <%= item.available < 0 ? 'Overrun' : 'Available' %>
+                </span>
+                <b><%= item.available >= 0 ? '' : '-' %>PHP <%= money(Math.abs(item.available || 0)) %></b>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      </article>
+
+      <article class="card analytics-card">
+        <h3>Category Breakdown</h3>
+        <ul class="balance-list compact">
+          <% if (categoryBalances.length === 0) { %>
+            <li class="empty">No category activity yet. Start tagging collections, disbursements, and budgets by category.</li>
+          <% } %>
+          <% categoryBalances.slice(0, 6).forEach(item => { %>
+            <li>
+              <div>
+                <strong><%= item.name || 'General' %></strong>
+                <small>Collected PHP <%= money(item.collected || 0) %> - Spent PHP <%= money(item.spent || 0) %></small>
+              </div>
+              <div class="balance-meta">
+                <span class="balance-pill <%= item.available < 0 ? 'over' : (Number(item.utilization || 0) >= 85 ? 'warning' : 'ok') %>">
+                  <%= item.available < 0 ? 'Overspent' : 'Balance' %>
+                </span>
+                <b><%= item.available >= 0 ? '' : '-' %>PHP <%= money(Math.abs(item.available || 0)) %></b>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      </article>
+
+      <article class="card analytics-card">
+        <h3>Budget Line Balances</h3>
+        <div class="balance-alerts">
+          <span class="queue-pill overdue">Over Budget <strong><%= overBudgetLines.length %></strong></span>
+          <span class="queue-pill due">Near Limit <strong><%= nearLimitLines.length %></strong></span>
+          <span class="queue-pill pending">Unreconciled <strong><%= Number(live.unreconciledCount || 0) %></strong></span>
+        </div>
+        <ul class="balance-list compact">
+          <% if (budgetLineBalances.length === 0) { %>
+            <li class="empty">No budget lines yet. Create your first budget line.</li>
+          <% } %>
+          <% budgetLineBalances.slice(0, 6).forEach(item => { %>
+            <li>
+              <div>
+                <strong><%= item.name || 'Unassigned' %></strong>
+                <small><%= item.fundSource || 'General Fund' %> - <%= item.category || 'General' %></small>
+              </div>
+              <div class="balance-meta">
+                <span class="balance-pill <%= Number(item.utilization || 0) > 100 ? 'over' : (Number(item.utilization || 0) >= 85 ? 'warning' : 'ok') %>">
+                  <%= Number(item.utilization || 0).toFixed(1) %>%
+                </span>
+                <b>PHP <%= money(item.available || 0) %></b>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      </article>
+
+      <article class="card analytics-card">
+        <h3>Closing and Reconciliation</h3>
+        <div class="closing-kpis">
+          <div>
+            <span>Reconciled</span>
+            <strong><%= Number(live.reconciledCount || 0) %></strong>
+          </div>
+          <div>
+            <span>Unreconciled</span>
+            <strong><%= Number(live.unreconciledCount || 0) %></strong>
+          </div>
+          <div>
+            <span>Discrepancy Alerts</span>
+            <strong><%= Number(live.discrepancyCount || 0) %></strong>
+          </div>
+        </div>
+        <div class="closing-actions">
+          <form action="/admin/treasury/closing/run" method="POST">
+            <input type="hidden" name="closingType" value="daily">
+            <input type="hidden" name="treasuryPeriod" value="<%= report.period || 'month' %>">
+            <input type="hidden" name="treasurySeries" value="<%= report.series || 'monthly' %>">
+            <input type="hidden" name="treasuryStart" value="<%= report.startInput || '' %>">
+            <input type="hidden" name="treasuryEnd" value="<%= report.endInput || '' %>">
+            <button class="btn btn-light btn-mini" type="submit">Run Daily Close</button>
+          </form>
+          <form action="/admin/treasury/closing/run" method="POST">
+            <input type="hidden" name="closingType" value="monthly">
+            <input type="hidden" name="treasuryPeriod" value="<%= report.period || 'month' %>">
+            <input type="hidden" name="treasurySeries" value="<%= report.series || 'monthly' %>">
+            <input type="hidden" name="treasuryStart" value="<%= report.startInput || '' %>">
+            <input type="hidden" name="treasuryEnd" value="<%= report.endInput || '' %>">
+            <button class="btn btn-secondary btn-mini" type="submit">Run Monthly Close</button>
+          </form>
+        </div>
+        <ul class="closing-log-list">
+          <% if (closingSnapshotList.length === 0) { %>
+            <li class="empty">No closing snapshots yet. Run a daily or monthly close to keep a treasury audit trail.</li>
+          <% } %>
+          <% closingSnapshotList.slice(0, 4).forEach(log => { %>
+            <li>
+              <strong><%= log.closingType === 'monthly' ? 'Monthly Close' : 'Daily Close' %></strong>
+              <small><%= log.reportLabel || 'Reporting period' %></small>
+              <small><%= formatDateTime(log.runAt) %> - <%= log.runBy || 'System' %></small>
+            </li>
+          <% }) %>
+        </ul>
+      </article>
+    </div>
+
+    <div class="card filters-card">
+      <h3>Search and Filter Transactions</h3>
+      <p class="form-guidance">CSV export follows the active reporting period and the filters set below.</p>
+      <div class="filters-grid">
+        <label>Search
+          <input type="text" id="globalSearch" placeholder="Search title, party, reference, email...">
+        </label>
+        <label>Section
+          <select id="sectionFilter">
+            <option value="all">All Sections</option>
+            <option value="collections">Collections</option>
+            <option value="disbursements">Disbursements</option>
+            <option value="budgets">Budgets</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="statusFilter">
+            <option value="all">All Statuses</option>
+            <option value="draft">Draft</option>
+            <option value="pending">Pending</option>
+            <option value="returned">Returned</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="completed">Completed</option>
+            <option value="archived">Archived</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </label>
+        <label>From Date
+          <input type="date" id="fromDate">
+        </label>
+        <label>To Date
+          <input type="date" id="toDate">
+        </label>
+        <div class="filter-actions">
+          <button type="button" class="btn btn-light" id="resetFiltersBtn">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <% sections.forEach(section => { %>
+      <% const items = (treasuryData && treasuryData[section.key]) || []; %>
+      <% const emptyCopy = emptyState[section.key] || 'No records yet.'; %>
+      <div class="card section-card" id="section-<%= section.key %>">
+        <h2><%= section.title %> <small><span id="count-<%= section.key %>"><%= items.length %></span> visible</small></h2>
+        <form action="/admin/treasury/<%= section.key %>/create" method="POST" enctype="multipart/form-data" class="form-grid">
+          <label>Title<input type="text" name="title" required></label>
+          <label>Reference No.<input type="text" name="referenceNo" placeholder="Auto-generated on save" readonly><small class="field-help">Next sequence: <%= nextRefs[section.key] || `${referenceExamples[section.key]}-${new Date().getFullYear()}-0001` %></small></label>
+          <label>Party / Source<input type="text" name="party" required></label>
+          <label>Contact Number<input type="text" name="contactNumber"></label>
+          <label>Email<input type="email" name="email"></label>
+          <label>Category<input type="text" name="category" placeholder="General"></label>
+          <label>Fund Source<input type="text" name="fundSource" placeholder="General Fund"></label>
+          <label>Collection / Expense Type<input type="text" name="classification" placeholder="Revenue stream, expense type, or class"></label>
+          <label>Department / Program<input type="text" name="departmentProgram" placeholder="Office or program"></label>
+          <label>Budget Line<input type="text" name="budgetLine" placeholder="Budget line or line item"></label>
+          <label>Payment Method
+            <select name="paymentMethod">
+              <option value="">Select method</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Check">Check</option>
+              <option value="Online Payment">Online Payment</option>
+              <option value="Journal Entry">Journal Entry</option>
+            </select>
+          </label>
+          <label>Amount (PHP)<input type="number" min="0" step="0.01" name="amount"></label>
+          <label>Date<input type="date" name="entryDate" required></label>
+          <label>Due Date<input type="date" name="dueDate"></label>
+          <label>Status
+            <select name="status">
+              <option value="draft">Draft</option>
+              <option value="pending">Pending</option>
+            </select>
+          </label>
+          <label>Reconciliation
+            <select name="reconciliationStatus">
+              <option value="unreconciled">Unreconciled</option>
+              <option value="reconciled">Reconciled</option>
+            </select>
+          </label>
+          <label class="full">Receipts / Documents<input type="file" name="attachments" accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx" multiple></label>
+          <p class="form-guidance full">Upload up to 5 files per record. Supported formats: image, PDF, Word, and Excel. Reference numbers are generated by the system when the record is saved.</p>
+          <label class="full">Notes<textarea name="notes" rows="2"></textarea></label>
+          <button class="btn btn-primary full" type="submit">Create Entry</button>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Reference / Record</th>
+                <th>Party / Contact</th>
+                <th>Category / Fund</th>
+                <th>Amount / Dates</th>
+                <th>Workflow</th>
+                <th>Attachments</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (items.length === 0) { %>
+                <tr><td colspan="7" class="empty empty-guidance"><%= emptyCopy %></td></tr>
+              <% } %>
+              <% items.forEach(item => { %>
+                <% const formId = `tre-${section.key}-${item.id}`; %>
+                <% const detailId = `tre-detail-${section.key}-${item.id}`; %>
+                <% const reasonId = `tre-reason-${section.key}-${item.id}`; %>
+                <% const searchable = `${item.title || ''} ${item.referenceNo || ''} ${item.party || ''} ${item.contactNumber || ''} ${item.email || ''} ${item.notes || ''} ${item.dueDate || ''} ${item.attachmentName || ''} ${item.category || ''} ${item.fundSource || ''} ${item.classification || ''} ${item.budgetLine || ''}`.toLowerCase(); %>
+                <tr class="treasury-row"
+                  data-section="<%= section.key %>"
+                  data-status="<%= item.status || 'draft' %>"
+                  data-date="<%= item.dueDate || item.entryDate || '' %>"
+                  data-detail-id="<%= detailId %>"
+                  data-search="<%= searchable %>">
+                  <td>
+                    <strong><%= item.referenceNo || 'Pending Ref No.' %></strong>
+                    <small><%= item.title || 'Untitled' %></small>
+                    <small><%= item.departmentProgram || 'No department set' %></small>
+                  </td>
+                  <td>
+                    <strong><%= item.party || 'N/A' %></strong>
+                    <small><%= item.contactNumber || 'No contact number' %></small>
+                    <small><%= item.email || 'No email address' %></small>
+                  </td>
+                  <td>
+                    <strong><%= item.category || 'General' %></strong>
+                    <small><%= item.fundSource || 'General Fund' %></small>
+                    <small><%= item.classification || 'No type set' %></small>
+                  </td>
+                  <td>
+                    <strong>PHP <%= money(item.amount || 0) %></strong>
+                    <small>Entry: <%= item.entryDate || 'No date' %></small>
+                    <small>Due: <%= item.dueDate || 'No due date' %></small>
+                  </td>
+                  <td>
+                    <span class="status-pill <%= item.status || 'draft' %>"><%= item.status || 'draft' %></span>
+                    <span class="status-pill recon <%= item.reconciliationStatus || 'unreconciled' %>"><%= item.reconciliationStatus || 'unreconciled' %></span>
+                    <small><%= item.approvedBy ? `Approved by ${item.approvedBy}` : (item.submittedBy ? `Submitted by ${item.submittedBy}` : `Created by ${item.createdBy || 'N/A'}`) %></small>
+                  </td>
+                  <td class="attachment-cell">
+                    <% if (item.attachments && item.attachments.length > 0) { %>
+                      <span class="attachment-count"><%= item.attachments.length %> file(s)</span>
+                      <small><%= item.attachments[0].fileName || 'Attachment ready' %></small>
+                    <% } else { %>
+                      <span class="attachment-empty">No files attached</span>
+                    <% } %>
+                  </td>
+                  <td class="actions">
+                    <div class="row-actions">
+                      <button class="btn btn-light btn-mini" type="button" data-toggle-record="<%= detailId %>">View / Edit</button>
+                      <button class="btn btn-secondary btn-mini" type="submit" form="<%= formId %>">Save</button>
+                      <button class="btn btn-queue btn-mini" type="button" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status" data-direct-value="pending">Submit</button>
+                      <% if (item.attachments && item.attachments.length > 0) { %>
+                        <a class="btn btn-light btn-mini" href="<%= item.attachments[0].path %>" target="_blank" rel="noopener">Download</a>
+                      <% } %>
+                    </div>
+                  </td>
+                </tr>
+                <tr id="<%= detailId %>" class="treasury-detail-row" hidden>
+                  <td colspan="7">
+                    <div class="record-detail-shell">
+                      <form id="<%= formId %>" action="/admin/treasury/<%= section.key %>/update/<%= item.id %>" method="POST" enctype="multipart/form-data" class="record-detail-grid">
+                        <input type="hidden" id="<%= reasonId %>" name="reason" value="">
+                        <label>Title<input type="text" name="title" value="<%= item.title || '' %>" required></label>
+                        <label>Reference No.<input type="text" name="referenceNo" value="<%= item.referenceNo || '' %>" readonly></label>
+                        <label>Party / Source<input type="text" name="party" value="<%= item.party || '' %>" required></label>
+                        <label>Contact Number<input type="text" name="contactNumber" value="<%= item.contactNumber || '' %>"></label>
+                        <label>Email<input type="email" name="email" value="<%= item.email || '' %>"></label>
+                        <label>Category<input type="text" name="category" value="<%= item.category || '' %>"></label>
+                        <label>Fund Source<input type="text" name="fundSource" value="<%= item.fundSource || '' %>"></label>
+                        <label>Collection / Expense Type<input type="text" name="classification" value="<%= item.classification || '' %>"></label>
+                        <label>Department / Program<input type="text" name="departmentProgram" value="<%= item.departmentProgram || '' %>"></label>
+                        <label>Budget Line<input type="text" name="budgetLine" value="<%= item.budgetLine || '' %>"></label>
+                        <label>Payment Method
+                          <select name="paymentMethod">
+                            <option value="">Select method</option>
+                            <% ['Cash', 'Bank Transfer', 'Check', 'Online Payment', 'Journal Entry'].forEach((method) => { %>
+                              <option value="<%= method %>" <%= item.paymentMethod === method ? 'selected' : '' %>><%= method %></option>
+                            <% }) %>
+                          </select>
+                        </label>
+                        <label>Amount (PHP)<input type="number" min="0" step="0.01" name="amount" value="<%= Number(item.amount || 0).toFixed(2) %>"></label>
+                        <label>Entry Date<input type="date" name="entryDate" value="<%= item.entryDate || '' %>" required></label>
+                        <label>Due Date<input type="date" name="dueDate" value="<%= item.dueDate || '' %>"></label>
+                        <label>Status
+                          <select name="status">
+                            <% statusOptions.forEach((statusValue) => { %>
+                              <option value="<%= statusValue %>" <%= item.status === statusValue ? 'selected' : '' %>><%= statusValue.charAt(0).toUpperCase() + statusValue.slice(1) %></option>
+                            <% }) %>
+                          </select>
+                        </label>
+                        <label>Reconciliation
+                          <select name="reconciliationStatus">
+                            <option value="unreconciled" <%= item.reconciliationStatus === 'unreconciled' ? 'selected' : '' %>>Unreconciled</option>
+                            <option value="reconciled" <%= item.reconciliationStatus === 'reconciled' ? 'selected' : '' %>>Reconciled</option>
+                          </select>
+                        </label>
+                        <label class="full">Notes<textarea name="notes" rows="2"><%= item.notes || '' %></textarea></label>
+                        <label class="full">Add Attachments<input type="file" name="attachments" accept=".jpg,.jpeg,.png,.gif,.pdf,.doc,.docx,.xls,.xlsx" multiple></label>
+
+                        <div class="workflow-actions full">
+                          <button class="btn btn-secondary" type="submit">Save Changes</button>
+                          <button class="btn btn-queue" type="button" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status" data-direct-value="pending">Submit for Approval</button>
+                          <button class="btn btn-ok" type="button" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status" data-direct-value="approved">Approve</button>
+                          <button class="btn btn-done" type="button" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status" data-direct-value="completed">Mark Completed</button>
+                          <button class="btn btn-light" type="button" data-direct-url="/admin/treasury/<%= section.key %>/reconcile/<%= item.id %>" data-direct-field="reconciliationStatus" data-direct-value="reconciled">Mark Reconciled</button>
+                          <button class="btn btn-light" type="button" data-direct-url="/admin/treasury/<%= section.key %>/reconcile/<%= item.id %>" data-direct-field="reconciliationStatus" data-direct-value="unreconciled">Mark Unreconciled</button>
+                          <button class="btn btn-light" type="button" data-reason-action="returned" data-reason-target="<%= reasonId %>" data-reason-label="Return reason" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status">Return</button>
+                          <button class="btn btn-danger" type="button" data-reason-action="rejected" data-reason-target="<%= reasonId %>" data-reason-label="Rejection reason" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status">Reject</button>
+                          <button class="btn btn-danger" type="button" data-reason-action="archived" data-reason-target="<%= reasonId %>" data-reason-label="Archive reason" data-direct-url="/admin/treasury/<%= section.key %>/status/<%= item.id %>" data-direct-field="status">Archive</button>
+                          <button class="btn btn-light" type="button" data-print-record="<%= detailId %>">Print Record</button>
+                          <button class="btn btn-danger" type="submit" formaction="/admin/treasury/<%= section.key %>/delete/<%= item.id %>" formmethod="POST" onclick="return confirm('Delete this record?')">Delete</button>
+                        </div>
+                      </form>
+
+                      <div class="record-side-panels">
+                        <article class="detail-panel">
+                          <h3>Record Details</h3>
+                          <div class="record-meta-grid">
+                            <div><span>Created By</span><strong><%= item.createdBy || 'N/A' %></strong><small><%= formatDateTime(item.createdAt) %></small></div>
+                            <div><span>Submitted By</span><strong><%= item.submittedBy || 'N/A' %></strong><small><%= formatDateTime(item.submittedAt) %></small></div>
+                            <div><span>Approved By</span><strong><%= item.approvedBy || 'N/A' %></strong><small><%= formatDateTime(item.approvedAt) %></small></div>
+                            <div><span>Returned By</span><strong><%= item.returnedBy || 'N/A' %></strong><small><%= formatDateTime(item.returnedAt) %></small></div>
+                            <div><span>Rejected By</span><strong><%= item.rejectedBy || 'N/A' %></strong><small><%= formatDateTime(item.rejectedAt) %></small></div>
+                            <div><span>Completed By</span><strong><%= item.completedBy || 'N/A' %></strong><small><%= formatDateTime(item.completedAt) %></small></div>
+                            <div><span>Reconciled By</span><strong><%= item.reconciledBy || 'N/A' %></strong><small><%= formatDateTime(item.reconciledAt) %></small></div>
+                            <div><span>Archived By</span><strong><%= item.archivedBy || 'N/A' %></strong><small><%= formatDateTime(item.archivedAt) %></small></div>
+                          </div>
+                          <% if (item.rejectionReason || item.returnReason || item.archiveReason) { %>
+                            <div class="detail-notes">
+                              <% if (item.rejectionReason) { %><p><strong>Rejection:</strong> <%= item.rejectionReason %></p><% } %>
+                              <% if (item.returnReason) { %><p><strong>Returned for revision:</strong> <%= item.returnReason %></p><% } %>
+                              <% if (item.archiveReason) { %><p><strong>Archive note:</strong> <%= item.archiveReason %></p><% } %>
+                            </div>
+                          <% } %>
+                        </article>
+
+                        <article class="detail-panel">
+                          <h3>Attachments</h3>
+                          <ul class="attachment-preview-list">
+                            <% if (!item.attachments || item.attachments.length === 0) { %>
+                              <li class="empty">No attachments yet. Upload receipts or supporting documents for this record.</li>
+                            <% } %>
+                            <% (item.attachments || []).forEach(attachment => { %>
+                              <li>
+                                <div class="attachment-preview-card">
+                                  <div class="attachment-thumb <%= attachment.kind || 'file' %>">
+                                    <% if (attachment.kind === 'image') { %>
+                                      <img src="<%= attachment.path %>" alt="<%= attachment.fileName %>">
+                                    <% } else { %>
+                                      <i class="fas <%= attachment.kind === 'pdf' ? 'fa-file-pdf' : (attachment.kind === 'word' ? 'fa-file-word' : (attachment.kind === 'sheet' ? 'fa-file-excel' : 'fa-file')) %>"></i>
+                                    <% } %>
+                                  </div>
+                                  <div class="attachment-copy">
+                                    <a href="<%= attachment.path %>" target="_blank" rel="noopener"><%= attachment.fileName || 'Attachment' %></a>
+                                    <small><%= attachment.uploadedBy || 'System' %> - <%= formatDateTime(attachment.uploadedAt) %></small>
+                                    <small><%= formatFileSize(attachment.size) %></small>
+                                  </div>
+                                </div>
+                                <label class="attachment-remove">
+                                  <input form="<%= formId %>" type="checkbox" name="removeAttachmentIds" value="<%= attachment.id %>">
+                                  Remove on save
+                                </label>
+                              </li>
+                            <% }) %>
+                          </ul>
+                        </article>
+
+                        <article class="detail-panel">
+                          <h3>Approval Trail</h3>
+                          <ul class="trail-list">
+                            <% if (!item.workflowTrail || item.workflowTrail.length === 0) { %>
+                              <li class="empty">No workflow history yet.</li>
+                            <% } %>
+                            <% (item.workflowTrail || []).forEach(entry => { %>
+                              <li>
+                                <strong><%= entry.action || 'updated' %></strong>
+                                <small><%= entry.by || 'System' %> - <%= formatDateTime(entry.at) %></small>
+                                <% if (entry.note || entry.reason) { %>
+                                  <small><%= entry.reason || entry.note %></small>
+                                <% } %>
+                              </li>
+                            <% }) %>
+                          </ul>
+                        </article>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<style>
+.admin-page{background:linear-gradient(160deg,#edf3fb,#e1ebf8);min-height:100vh;padding:24px 0}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.page-head h1{margin:0;color:#1f334b}
+.page-head p{margin:4px 0 0;color:#536377}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.report-toolbar-card{margin-bottom:10px;background:linear-gradient(145deg,#ffffff,#f6fbff)}
+.report-toolbar-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+.report-copy{display:grid;gap:4px}
+.report-eyebrow{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#607891}
+.report-copy strong{font-size:1.05rem;color:#20364c}
+.report-copy small{color:#647a90;line-height:1.45}
+.report-preset-row,.series-switch{display:flex;flex-wrap:wrap;gap:7px}
+.report-chip{display:inline-flex;align-items:center;justify-content:center;padding:7px 11px;border-radius:999px;border:1px solid #d4e1ef;background:#f5f9fd;color:#2b4863;text-decoration:none;font-size:.82rem;font-weight:800}
+.report-chip:hover{background:#ebf3fb}
+.report-chip.active{background:#e67e22;border-color:#e67e22;color:#fff}
+.report-chip.secondary.active{background:#284259;border-color:#284259}
+.report-toolbar-body{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.report-range-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;flex:1 1 520px}
+.report-range-form label{display:flex;flex-direction:column;gap:6px;color:#2a3d53;font-weight:700}
+.report-submit{height:42px}
+.live-strip{display:flex;align-items:center;gap:10px;background:#1f3d57;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.live-strip small{opacity:.9}
+.dot{width:10px;height:10px;border-radius:50%;background:#44cf7f;box-shadow:0 0 0 4px rgba(68,207,127,.2)}
+.dot.paused{background:#f6b73c;box-shadow:0 0 0 4px rgba(246,183,60,.2)}
+.workbench-grid{display:grid;grid-template-columns:1.15fr 1.35fr .9fr;gap:10px;margin-bottom:12px}
+.workstation-card h3{margin:0 0 10px;color:#1f334b}
+.workstation-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.workstation-action{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #d8e4f2;background:#f6fbff;color:#28415a;text-decoration:none;font-weight:700;text-align:center}
+.workstation-action:hover{background:#ebf4fd}
+.workstation-button{font:inherit}
+.queue-snapshot{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.queue-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:.8rem;font-weight:800}
+.queue-pill.overdue{background:#ffe2de;color:#98211e}
+.queue-pill.due{background:#fff1cc;color:#7f6100}
+.queue-pill.pending{background:#dff1ff;color:#155a88}
+.queue-board-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.queue-board-grid h4{margin:0 0 8px;color:#29415a;font-size:.95rem}
+.worklist{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.worklist li{padding:9px 10px;border-radius:10px;background:#f7fbff;border:1px solid #dde8f3}
+.worklist strong{display:block;color:#22384f}
+.worklist small{display:block;color:#667d93;line-height:1.45}
+.document-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.doc-stat{padding:10px;border-radius:10px;background:#f7fbff;border:1px solid #dde8f3}
+.doc-stat span{display:block;color:#5f748a;font-size:.84rem}
+.doc-stat strong{display:block;margin-top:4px;font-size:1.3rem;color:#1f334b}
+.document-note{margin:0;color:#5f748a;line-height:1.55}
+.pending-review{margin-top:12px}
+.pending-review h4{margin:0 0 8px;color:#29415a;font-size:.95rem}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid #dbe5f2;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(17,41,70,.05)}
+.stat.soft{background:linear-gradient(180deg,#ffffff,#f7fbff)}
+.stat span{display:block;color:#607288;font-size:.84rem}
+.stat strong{display:block;font-size:1.06rem;color:#1d3248;margin-top:5px}
+.insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:12px}
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #dbe5f2;border-radius:12px;padding:14px}
+.insight-card h3{margin:0 0 10px;color:#1f334b}
+.analytics-card h3{margin:0 0 10px;color:#1f334b}
+.queue-row{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.chip{padding:5px 8px;border-radius:999px;font-size:.75rem;font-weight:700}
+.chip.draft{background:#e8eef7;color:#294564}
+.chip.pending{background:#fff2ce;color:#7a5a00}
+.chip.approved{background:#daf6e4;color:#19683a}
+.chip.completed{background:#dff3ff;color:#135b85}
+.meter{height:10px;background:#e6edf7;border-radius:999px;overflow:hidden}
+.meter span{display:block;height:100%;background:linear-gradient(90deg,#3f93ff,#46c2ff)}
+.balance-alerts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.balance-list,.closing-log-list,.trail-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.balance-list li,.closing-log-list li,.trail-list li{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;background:#f7fbff;border:1px solid #dde8f3}
+.balance-list.compact li{padding:8px 10px}
+.balance-list strong,.closing-log-list strong,.trail-list strong{display:block;color:#20384f}
+.balance-list small,.closing-log-list small,.trail-list small{display:block;color:#667d93;line-height:1.45}
+.balance-meta{display:grid;justify-items:end;gap:4px;text-align:right}
+.balance-pill{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:999px;font-size:.72rem;font-weight:800}
+.balance-pill.ok{background:#daf6e4;color:#19683a}
+.balance-pill.warning{background:#fff1cc;color:#7f6100}
+.balance-pill.over{background:#ffe2de;color:#98211e}
+.closing-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.closing-kpis div{padding:10px;border-radius:10px;background:#f7fbff;border:1px solid #dde8f3}
+.closing-kpis span{display:block;color:#607288;font-size:.82rem}
+.closing-kpis strong{display:block;margin-top:4px;color:#1f334b;font-size:1.2rem}
+.closing-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.filters-card h3{margin:0 0 10px;color:#1f334b}
+.filters-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;align-items:end}
+.filters-grid label{display:flex;flex-direction:column;gap:6px;color:#2a3d53;font-weight:600}
+.filter-actions{display:flex;align-items:flex-end}
+.section-card h2{margin:0 0 10px;color:#1f334b}
+.section-card h2 small{font-size:.85rem;color:#5d7288;font-weight:600}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:10px}
+.form-grid .full{grid-column:1/-1}
+.field-help{font-size:.77rem;color:#6a7f94;line-height:1.4;font-weight:700}
+.form-guidance{margin:0;padding:10px 12px;border-radius:10px;background:#f7fbff;border:1px solid #dde8f3;color:#587089;line-height:1.6}
+label{display:flex;flex-direction:column;gap:6px;color:#2c3e50;font-weight:600}
+input,select,textarea{border:1px solid #c9d5e4;border-radius:8px;padding:9px;font:inherit;background:#fff;color:#203449}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:1180px}
+th,td{padding:10px;border-bottom:1px solid #edf2f8;text-align:left;vertical-align:top}
+th{background:#284259;color:#fff}
+td strong{display:block}
+td small{display:block;color:#667d93;line-height:1.45}
+.attachment-cell{min-width:190px}
+.attachment-link{display:inline-flex;margin-bottom:6px;color:#24527a;font-weight:700;text-decoration:none;word-break:break-word}
+.attachment-count{display:block;color:#28415a;font-weight:800}
+.attachment-empty{display:inline-block;margin-bottom:6px;color:#7b8da0;font-size:.84rem}
+.attachment-remove{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:.82rem;color:#5e748a;font-weight:600}
+.attachment-remove input{width:auto;margin:0}
+.actions{min-width:210px}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.status-pill{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:999px;font-size:.74rem;font-weight:800;text-transform:capitalize;margin:0 6px 6px 0}
+.status-pill.draft{background:#e8eef7;color:#294564}
+.status-pill.pending{background:#fff2ce;color:#7a5a00}
+.status-pill.returned{background:#ece0ff;color:#6a36aa}
+.status-pill.approved{background:#daf6e4;color:#19683a}
+.status-pill.rejected{background:#ffe1e1;color:#962020}
+.status-pill.completed{background:#dff3ff;color:#135b85}
+.status-pill.archived{background:#e5eaf0;color:#485a6f}
+.status-pill.cancelled{background:#f3dde0;color:#8a2f3d}
+.status-pill.recon.reconciled{background:#dff5ea;color:#16653a}
+.status-pill.recon.unreconciled{background:#fff2ce;color:#7a5a00}
+.treasury-detail-row td{padding:0;border-bottom:1px solid #dbe5f2;background:#f9fcff}
+.record-detail-shell{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.9fr);gap:12px;padding:14px}
+.record-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.record-detail-grid .full{grid-column:1/-1}
+.workflow-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:4px}
+.record-side-panels{display:grid;gap:10px}
+.detail-panel{background:#f7fbff;border:1px solid #dde8f3;border-radius:12px;padding:12px}
+.detail-panel h3{margin:0 0 10px;color:#213a55;font-size:1rem}
+.record-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.record-meta-grid div{padding:9px;border-radius:10px;background:#fff;border:1px solid #dde8f3}
+.record-meta-grid span{display:block;color:#607288;font-size:.78rem}
+.record-meta-grid strong{display:block;margin-top:4px;color:#213a55}
+.record-meta-grid small{display:block;margin-top:4px;color:#667d93;line-height:1.45}
+.detail-notes{display:grid;gap:6px;margin-top:10px}
+.detail-notes p{margin:0;color:#38536e;line-height:1.5}
+.attachment-preview-list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.attachment-preview-list li{padding:10px;border-radius:10px;background:#fff;border:1px solid #dde8f3}
+.attachment-preview-card{display:flex;gap:10px;align-items:flex-start}
+.attachment-thumb{width:54px;height:54px;border-radius:12px;background:#edf4fb;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#31506f}
+.attachment-thumb img{width:100%;height:100%;object-fit:cover}
+.attachment-thumb.pdf{background:#ffe6e2;color:#bb2b2b}
+.attachment-thumb.word{background:#e3efff;color:#1d5fbf}
+.attachment-thumb.sheet{background:#e1f8e7;color:#1e7d3f}
+.attachment-copy{display:grid;gap:4px;min-width:0}
+.attachment-copy a{color:#20486b;font-weight:800;text-decoration:none;word-break:break-word}
+.attachment-copy small{color:#667d93;line-height:1.4}
+.empty-guidance{padding:18px 12px!important;font-size:.96rem;line-height:1.6}
+.empty{text-align:center;color:#7a8798}
+.btn{border:none;border-radius:8px;padding:9px 12px;text-decoration:none;display:inline-block;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-secondary{background:#4f6782;color:#fff}
+.btn-danger{background:#d83a3a;color:#fff}
+.btn-light{background:#eef3f9;color:#21384e}
+.btn-mini{padding:6px 8px;font-size:.78rem}
+.btn-queue{background:#fff2ce;color:#6c5100}
+.btn-ok{background:#daf6e4;color:#186739}
+.btn-done{background:#dff3ff;color:#125a83}
+.alert{border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.alert-success{background:#d8f6e0;color:#196d33}
+.alert-error{background:#ffe1e1;color:#8f1d1d}
+@media (max-width:1180px){.workbench-grid{grid-template-columns:1fr}.queue-board-grid{grid-template-columns:1fr}}
+@media (max-width:900px){.page-head{flex-direction:column}.report-toolbar-head,.report-toolbar-body{flex-direction:column;align-items:stretch}.report-range-form{grid-template-columns:1fr}.filters-grid{grid-template-columns:1fr}.workstation-actions{grid-template-columns:1fr}.document-kpis{grid-template-columns:1fr 1fr}.record-detail-shell{grid-template-columns:1fr}.record-meta-grid,.closing-kpis{grid-template-columns:1fr}.workflow-actions{flex-direction:column;align-items:stretch}}
+@media (max-width:640px){.document-kpis{grid-template-columns:1fr}.row-actions{flex-direction:column}.balance-list li,.closing-log-list li{flex-direction:column}.balance-meta{justify-items:start;text-align:left}}
+@media print{
+  .head-actions,.live-strip button,.filters-card,.btn,.alert,.workbench-grid,.analytics-grid{display:none!important}
+  .admin-page{background:#fff;padding:0}
+  .card,.stat{box-shadow:none;border:1px solid #cdd8e7}
+}
+</style>
+
+<script>
+(() => {
+  const money = (value) => `PHP ${Number(value || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const asDateTime = (value) => {
+    if (!value) return 'Not yet synced';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Not yet synced';
+    return date.toLocaleString();
+  };
+
+  let liveEnabled = true;
+  const syncDot = document.getElementById('syncDot');
+  const syncLabel = document.getElementById('syncLabel');
+  const syncedAt = document.getElementById('syncedAt');
+  const toggleLiveBtn = document.getElementById('toggleLiveBtn');
+  const reportToolbar = document.querySelector('.report-toolbar-card');
+
+  const kpiMap = {
+    totalEntries: 'kpiTotalEntries',
+    collectionsAmount: 'kpiCollections',
+    disbursementsAmount: 'kpiDisbursements',
+    budgetsAmount: 'kpiBudgets',
+    netBalance: 'kpiNetBalance',
+    todayCollections: 'kpiTodayCollections',
+    todayDisbursements: 'kpiTodayDisbursements',
+    todayNet: 'kpiTodayNet',
+    monthCollections: 'kpiMonthCollections',
+    monthDisbursements: 'kpiMonthDisbursements',
+    monthNet: 'kpiMonthNet'
+  };
+  const liveQuery = reportToolbar && reportToolbar.dataset.liveQuery
+    ? `?${reportToolbar.dataset.liveQuery}`
+    : '';
+
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  const escapeHtml = (value) => String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+  const submitHiddenPost = (action, fieldName, fieldValue, extras = {}) => {
+    if (!action || !fieldName) return;
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = action;
+    form.style.display = 'none';
+
+    const appendHidden = (name, value) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = value == null ? '' : String(value);
+      form.appendChild(input);
+    };
+
+    appendHidden(fieldName, fieldValue);
+    Object.entries(extras).forEach(([name, value]) => appendHidden(name, value));
+    document.body.appendChild(form);
+    form.submit();
+  };
+
+  const detailRows = new Map();
+  const updateToggleButtons = (detailId, expanded) => {
+    document.querySelectorAll(`[data-toggle-record="${detailId}"]`).forEach((button) => {
+      button.textContent = expanded ? 'Close' : 'View / Edit';
+      button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    });
+  };
+
+  const setDetailOpenState = (detailId, expanded) => {
+    const detailRow = detailRows.get(detailId) || document.getElementById(detailId);
+    if (!detailRow) return;
+    detailRow.hidden = !expanded;
+    if (expanded) {
+      detailRows.set(detailId, detailRow);
+    }
+    updateToggleButtons(detailId, expanded);
+  };
+
+  const renderWorklist = (elementId, items, emptyMessage, formatter) => {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    if (!Array.isArray(items) || items.length === 0) {
+      el.innerHTML = `<li class="empty">${escapeHtml(emptyMessage)}</li>`;
+      return;
+    }
+    el.innerHTML = items.map((item) => formatter ? formatter(item) : '').join('');
+  };
+
+  const updateLiveCards = (insights) => {
+    if (!insights) return;
+    setText(kpiMap.totalEntries, String(insights.totalEntries || 0));
+    setText(kpiMap.collectionsAmount, money(insights.collectionsAmount));
+    setText(kpiMap.disbursementsAmount, money(insights.disbursementsAmount));
+    setText(kpiMap.budgetsAmount, money(insights.budgetsAmount));
+    setText(kpiMap.netBalance, money(insights.netBalance));
+    setText(kpiMap.todayCollections, money(insights.todayCollections));
+    setText(kpiMap.todayDisbursements, money(insights.todayDisbursements));
+    setText(kpiMap.todayNet, money(insights.todayNet));
+    setText(kpiMap.monthCollections, money(insights.monthCollections));
+    setText(kpiMap.monthDisbursements, money(insights.monthDisbursements));
+    setText(kpiMap.monthNet, money(insights.monthNet));
+
+    setText('kpiPendingCount', String(insights.pendingCount || 0));
+    setText('kpiOverdueCount', String(insights.overdueCount || 0));
+    setText('kpiDraftCount', String((insights.statusBreakdown && insights.statusBreakdown.draft) || 0));
+    setText('kpiApprovedCount', String((insights.statusBreakdown && insights.statusBreakdown.approved) || 0));
+    setText('kpiCompletedCount', String((insights.statusBreakdown && insights.statusBreakdown.completed) || 0));
+    setText('topCollectionSource', (insights.topCollectionSource && insights.topCollectionSource.name) || 'N/A');
+    setText('topCollectionSourceAmount', money(insights.topCollectionSource && insights.topCollectionSource.amount));
+    setText('topPayee', (insights.topDisbursementPayee && insights.topDisbursementPayee.name) || 'N/A');
+    setText('topPayeeAmount', money(insights.topDisbursementPayee && insights.topDisbursementPayee.amount));
+    setText('avgCollection', money(insights.averageCollection));
+    setText('avgDisbursement', money(insights.averageDisbursement));
+    setText('boardOverdueCount', String((insights.overdueEntries || []).length));
+    setText('boardDueSoonCount', String((insights.dueSoonEntries || []).length));
+    setText('boardUnpaidCount', String((insights.unpaidEntries || []).length));
+    setText('attachedFilesCount', String(insights.attachmentCount || 0));
+    setText('missingFilesCount', String(insights.missingAttachmentCount || 0));
+
+    const utilization = Number(insights.budgetUtilization || 0);
+    setText('budgetUtilizationValue', `${utilization.toFixed(1)}%`);
+    const meter = document.getElementById('budgetMeterBar');
+    if (meter) meter.style.width = `${Math.max(0, Math.min(100, utilization))}%`;
+
+    renderWorklist('overdueWorklist', insights.overdueEntries || [], 'No overdue treasury items.', (item) => {
+      const dueText = item && item.dueDate ? new Date(item.dueDate).toLocaleDateString() : 'N/A';
+      return `
+        <li>
+          <strong>${escapeHtml(item.title || 'Untitled')}</strong>
+          <small>${escapeHtml(item.sectionLabel || 'Record')} - ${escapeHtml(item.party || 'N/A')} - due ${escapeHtml(dueText)}</small>
+        </li>
+      `;
+    });
+    renderWorklist('dueSoonWorklist', insights.dueSoonEntries || [], 'No upcoming due items this week.', (item) => {
+      const dueText = item && item.dueDate ? new Date(item.dueDate).toLocaleDateString() : 'N/A';
+      return `
+        <li>
+          <strong>${escapeHtml(item.title || 'Untitled')}</strong>
+          <small>${escapeHtml(item.sectionLabel || 'Record')} - ${escapeHtml(item.party || 'N/A')} - due ${escapeHtml(dueText)}</small>
+        </li>
+      `;
+    });
+    renderWorklist('unpaidWorklist', insights.unpaidEntries || [], 'No unpaid or pending treasury entries.', (item) => `
+      <li>
+        <strong>${escapeHtml(item.title || 'Untitled')}</strong>
+        <small>${escapeHtml(item.sectionLabel || 'Record')} - ${escapeHtml(item.party || 'N/A')} - ${escapeHtml(money(item.amountValue || 0))} - ${escapeHtml(item.status || 'draft')}</small>
+      </li>
+    `);
+
+    if (syncedAt) syncedAt.textContent = `Last sync: ${asDateTime(insights.generatedAt)}`;
+  };
+
+  const fetchLive = async () => {
+    if (!liveEnabled) return;
+    try {
+      const res = await fetch(`/admin/treasury/live${liveQuery}`, { cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('live data failed');
+      const data = await res.json();
+      if (!data.success) throw new Error('not successful');
+      updateLiveCards(data.insights || {});
+      if (syncDot) syncDot.classList.remove('paused');
+      if (syncLabel) syncLabel.textContent = 'Live Sync Active';
+    } catch (err) {
+      if (syncLabel) syncLabel.textContent = 'Live Sync Disconnected';
+      if (syncDot) syncDot.classList.add('paused');
+    }
+  };
+
+  if (toggleLiveBtn) {
+    toggleLiveBtn.addEventListener('click', () => {
+      liveEnabled = !liveEnabled;
+      toggleLiveBtn.textContent = liveEnabled ? 'Pause Live' : 'Resume Live';
+      if (!liveEnabled) {
+        if (syncDot) syncDot.classList.add('paused');
+        if (syncLabel) syncLabel.textContent = 'Live Sync Paused';
+      } else {
+        fetchLive();
+      }
+    });
+  }
+
+  const rows = Array.from(document.querySelectorAll('tr.treasury-row'));
+  rows.forEach((row) => {
+    const detailId = row.dataset.detailId;
+    if (detailId) {
+      const detailRow = document.getElementById(detailId);
+      if (detailRow) detailRows.set(detailId, detailRow);
+    }
+  });
+  const searchInput = document.getElementById('globalSearch');
+  const sectionFilter = document.getElementById('sectionFilter');
+  const statusFilter = document.getElementById('statusFilter');
+  const fromDate = document.getElementById('fromDate');
+  const toDate = document.getElementById('toDate');
+  const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+  const exportLinks = Array.from(document.querySelectorAll('[data-base-href="/admin/treasury/export/csv"]'));
+
+  const updateExportLinks = () => {
+    if (!exportLinks.length) return;
+    const params = new URLSearchParams(reportToolbar && reportToolbar.dataset.liveQuery ? reportToolbar.dataset.liveQuery : '');
+    const q = searchInput && searchInput.value ? searchInput.value.trim() : '';
+    const section = sectionFilter ? sectionFilter.value : 'all';
+    const status = statusFilter ? statusFilter.value : 'all';
+    const minDate = fromDate && fromDate.value ? fromDate.value : '';
+    const maxDate = toDate && toDate.value ? toDate.value : '';
+
+    if (q) params.set('search', q);
+    else params.delete('search');
+
+    if (section && section !== 'all') params.set('section', section);
+    else params.delete('section');
+
+    if (status && status !== 'all') params.set('status', status);
+    else params.delete('status');
+
+    if (minDate) params.set('fromDate', minDate);
+    else params.delete('fromDate');
+
+    if (maxDate) params.set('toDate', maxDate);
+    else params.delete('toDate');
+
+    exportLinks.forEach((link) => {
+      const baseHref = link.dataset.baseHref || '/admin/treasury/export/csv';
+      const query = params.toString();
+      link.href = query ? `${baseHref}?${query}` : baseHref;
+    });
+  };
+
+  const matchesDate = (rowDate, minDate, maxDate) => {
+    if (!rowDate) return !minDate && !maxDate;
+    if (minDate && rowDate < minDate) return false;
+    if (maxDate && rowDate > maxDate) return false;
+    return true;
+  };
+
+  const applyFilters = () => {
+    const q = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+    const section = sectionFilter ? sectionFilter.value : 'all';
+    const status = statusFilter ? statusFilter.value : 'all';
+    const minDate = fromDate && fromDate.value ? fromDate.value : '';
+    const maxDate = toDate && toDate.value ? toDate.value : '';
+
+    const counters = { collections: 0, disbursements: 0, budgets: 0 };
+
+    rows.forEach((row) => {
+      const okText = !q || String(row.dataset.search || '').includes(q);
+      const okSection = section === 'all' || row.dataset.section === section;
+      const okStatus = status === 'all' || row.dataset.status === status;
+      const okDate = matchesDate(row.dataset.date || '', minDate, maxDate);
+      const visible = okText && okSection && okStatus && okDate;
+      row.style.display = visible ? '' : 'none';
+      if (!visible && row.dataset.detailId) {
+        setDetailOpenState(row.dataset.detailId, false);
+      }
+      if (visible && counters[row.dataset.section] != null) counters[row.dataset.section] += 1;
+    });
+
+    ['collections', 'disbursements', 'budgets'].forEach((key) => {
+      const target = document.getElementById(`count-${key}`);
+      if (target) target.textContent = String(counters[key] || 0);
+    });
+
+    updateExportLinks();
+  };
+
+  [searchInput, sectionFilter, statusFilter, fromDate, toDate].forEach((el) => {
+    if (el) el.addEventListener('input', applyFilters);
+    if (el) el.addEventListener('change', applyFilters);
+  });
+
+  if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      if (sectionFilter) sectionFilter.value = 'all';
+      if (statusFilter) statusFilter.value = 'all';
+      if (fromDate) fromDate.value = '';
+      if (toDate) toDate.value = '';
+      applyFilters();
+    });
+  }
+
+  const printReportBtn = document.getElementById('printReportBtn');
+  const jumpPrintReportBtn = document.getElementById('jumpPrintReportBtn');
+  if (printReportBtn) {
+    printReportBtn.addEventListener('click', () => window.print());
+  }
+  if (jumpPrintReportBtn) {
+    jumpPrintReportBtn.addEventListener('click', () => window.print());
+  }
+
+  document.querySelectorAll('[data-toggle-record]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const detailId = button.dataset.toggleRecord;
+      const detailRow = detailRows.get(detailId) || document.getElementById(detailId);
+      if (!detailRow) return;
+      const nextState = detailRow.hidden;
+      setDetailOpenState(detailId, nextState);
+      if (nextState) {
+        detailRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-direct-url][data-direct-field][data-direct-value]').forEach((button) => {
+    if (button.dataset.reasonAction) return;
+    button.addEventListener('click', () => {
+      submitHiddenPost(button.dataset.directUrl, button.dataset.directField, button.dataset.directValue);
+    });
+  });
+
+  document.querySelectorAll('[data-reason-action][data-direct-url][data-direct-field]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const reason = window.prompt(button.dataset.reasonLabel || 'Provide a reason', '') || '';
+      const trimmedReason = reason.trim();
+      if (!trimmedReason) return;
+      const reasonTarget = button.dataset.reasonTarget ? document.getElementById(button.dataset.reasonTarget) : null;
+      if (reasonTarget) reasonTarget.value = trimmedReason;
+      submitHiddenPost(button.dataset.directUrl, button.dataset.directField, button.dataset.reasonAction, {
+        reason: trimmedReason
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-print-record]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const detailId = button.dataset.printRecord;
+      const detailRow = detailRows.get(detailId) || document.getElementById(detailId);
+      if (!detailRow) return;
+      const shell = detailRow.querySelector('.record-detail-shell');
+      if (!shell) return;
+
+      const printWindow = window.open('', '_blank', 'width=980,height=760');
+      if (!printWindow) return;
+
+      printWindow.document.write(`
+        <!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <title>Treasury Record</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 24px; color: #1f334b; }
+            h1, h2, h3 { color: #1f334b; }
+            .record-detail-shell { display: grid; gap: 16px; }
+            .record-detail-grid, .record-side-panels, .record-meta-grid { display: grid; gap: 12px; }
+            .record-meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .detail-panel, .record-meta-grid div { border: 1px solid #d8e3ef; border-radius: 12px; padding: 12px; background: #fff; }
+            label { display: grid; gap: 4px; font-weight: 700; color: #2a3d53; }
+            input, select, textarea, button { display: none !important; }
+            label::after { content: attr(data-print-value); font-weight: 400; color: #4d6379; white-space: pre-wrap; }
+            .attachment-remove { display: none !important; }
+            .attachment-preview-card, .trail-list li { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+            .attachment-thumb { width: 54px; height: 54px; border: 1px solid #d8e3ef; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+            .attachment-thumb img { width: 100%; height: 100%; object-fit: cover; }
+            ul { list-style: none; padding: 0; margin: 0; }
+            small { display: block; color: #61788f; margin-top: 3px; }
+          </style>
+        </head>
+        <body>${shell.outerHTML}</body>
+        </html>
+      `);
+
+      printWindow.document.querySelectorAll('label').forEach((label) => {
+        const control = label.querySelector('input, select, textarea');
+        if (!control) return;
+        const value = control.tagName === 'SELECT'
+          ? (control.options[control.selectedIndex] ? control.options[control.selectedIndex].text : '')
+          : control.value;
+        label.setAttribute('data-print-value', value || 'Not set');
+      });
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+    });
+  });
+
+  applyFilters();
+  updateExportLinks();
+  fetchLive();
+  setInterval(fetchLive, 15000);
+})();
+</script>
+
+<%- include('../partials/admin-footer') %>
+

@@ -1,0 +1,61 @@
+    </main>
+    
+    <%
+      const wc = (typeof websiteContent !== 'undefined' && websiteContent) ? websiteContent : {};
+      const establishedYear = Number(wc.establishedYear || (typeof barangayEstablishedYear !== 'undefined' ? barangayEstablishedYear : 1950)) || 1950;
+      const footerAddress = wc.contactAddress || '3JRH+HC4, Davao City, Davao del Sur, Philippines';
+      const footerPhonePrimary = wc.contactPhonePrimary || '(082) 221 9563';
+      const footerPhoneSecondary = wc.contactPhoneSecondary || '';
+      const footerEmailPrimary = wc.contactEmailPrimary || 'info@barangaysanantonio.gov.ph';
+      const footerEmailSecondary = wc.contactEmailSecondary || '';
+    %>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h3>Barangay San Antonio</h3>
+                    <p>Your trusted partner in community development and service since <%= establishedYear %>.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-col">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/about">About Us</a></li>
+                        <li><a href="/news">News</a></li>
+                        <li><a href="/services">Services</a></li>
+                        <li><a href="/contact">Contact</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-col">
+                    <h4>Contact Info</h4>
+                    <ul>
+                        <li><i class="fas fa-map-marker-alt"></i> <%= footerAddress %></li>
+                        <li><i class="fas fa-phone"></i> <%= footerPhonePrimary %></li>
+                        <% if (footerPhoneSecondary && footerPhoneSecondary !== footerPhonePrimary) { %>
+                          <li><i class="fas fa-phone"></i> <%= footerPhoneSecondary %></li>
+                        <% } %>
+                        <li><i class="fas fa-envelope"></i> <%= footerEmailPrimary %></li>
+                        <% if (footerEmailSecondary && footerEmailSecondary !== footerEmailPrimary) { %>
+                          <li><i class="fas fa-envelope"></i> <%= footerEmailSecondary %></li>
+                        <% } %>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; <%= new Date().getFullYear() %> Barangay San Antonio. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="/js/script.js"></script>
+</body>
+</html>

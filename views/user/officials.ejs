@@ -1,0 +1,35 @@
+﻿<%- include('../partials/header', { currentPage: 'user-officials', user: user }) %>
+
+<section class="user-page">
+  <div class="container">
+    <h1>Barangay Officials</h1>
+    <p>Meet the elected and appointed officials serving the community.</p>
+
+    <div class="grid">
+      <% if (!officials || officials.length === 0) { %>
+        <div class="card empty">No officials listed yet.</div>
+      <% } %>
+      <% (officials || []).forEach(official => { %>
+        <article class="card official">
+          <img src="/uploads/<%= official.photo || 'default-official.jpg' %>" alt="<%= official.name %>">
+          <h3><%= official.name %></h3>
+          <p><%= official.position %></p>
+          <small>Sort Order: <%= official.order || 0 %></small>
+        </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<style>
+.user-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.official{text-align:center}
+.official img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #e67e22;margin:0 auto 10px}
+.official h3{margin:6px 0 2px}
+.official p{margin:0 0 8px;color:#555}
+.empty{text-align:center;color:#777}
+</style>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,78 @@
+﻿<%- include('../partials/header', { currentPage: 'user-services', user: user }) %>
+
+<section class="user-page">
+  <div class="container">
+    <div class="page-head">
+      <h1>Barangay Services</h1>
+      <a href="/user/contact" class="btn btn-light">Need Help?</a>
+    </div>
+
+    <% if (typeof selectedService !== 'undefined' && selectedService) { %>
+      <article class="card detail">
+        <h2><%= selectedService.name %></h2>
+        <p><%= selectedService.description %></p>
+        <div class="meta">
+          <span><strong>Category:</strong> <%= selectedService.category || 'General' %></span>
+          <span><strong>Requirements:</strong> <%= selectedService.requirements || 'None' %></span>
+          <span><strong>Fee:</strong> <%= selectedService.fee || 'Free' %></span>
+          <span><strong>Duration:</strong> <%= selectedService.duration || 'Same day' %></span>
+        </div>
+      </article>
+
+      <% if (relatedServices && relatedServices.length > 0) { %>
+        <h3>Related Services</h3>
+        <div class="grid">
+          <% relatedServices.forEach(service => { %>
+            <article class="card">
+              <h4><%= service.name %></h4>
+              <p><%= (service.description || '').substring(0, 120) %>...</p>
+              <a class="btn btn-primary" href="/user/services/<%= service._id %>">Open</a>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    <% } else { %>
+      <div class="chips">
+        <% (categories || []).forEach(category => { %>
+          <span class="chip"><%= category %></span>
+        <% }) %>
+      </div>
+
+      <div class="grid">
+        <% if (!services || services.length === 0) { %>
+          <div class="card empty">No services available at the moment.</div>
+        <% } %>
+        <% (services || []).forEach(service => { %>
+          <article class="card">
+            <h3><%= service.name %></h3>
+            <p><%= (service.description || '').substring(0, 160) %><%= (service.description || '').length > 160 ? '...' : '' %></p>
+            <div class="meta">
+              <span><strong>Category:</strong> <%= service.category || 'General' %></span>
+              <span><strong>Fee:</strong> <%= service.fee || 'Free' %></span>
+            </div>
+            <a class="btn btn-primary" href="/user/services/<%= service._id %>">View Details</a>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<style>
+.user-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.card h3,.card h4{margin:0 0 8px}
+.meta{display:grid;gap:4px;color:#555;margin:10px 0}
+.detail{margin-bottom:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#eef1f5;padding:6px 10px;border-radius:999px}
+.btn{border:none;border-radius:8px;padding:9px 12px;text-decoration:none;display:inline-block}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.empty{text-align:center;color:#777}
+@media (max-width:700px){.page-head{flex-direction:column;align-items:flex-start}}
+</style>
+
+<%- include('../partials/footer') %>

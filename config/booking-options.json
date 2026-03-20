@@ -1,0 +1,57 @@
+{
+  "vehicles": {
+    "multi_purpose_vehicle_mpv": {
+      "code": "multi_purpose_vehicle_mpv",
+      "name": "Multi Purpose Vehicle (MPV)",
+      "driverName": "Kenneth Alfeche",
+      "driverContact": "09171230003",
+      "driverLicense": "N01-03-345678",
+      "driverExperience": "6 years",
+      "ratePerHour": 0
+    },
+    "responder_vehicle": {
+      "code": "responder_vehicle",
+      "name": "Responder Vehicle",
+      "driverName": "Kenneth Alfeche",
+      "driverContact": "09171230004",
+      "driverLicense": "N01-04-456789",
+      "driverExperience": "6 years",
+      "ratePerHour": 0
+    },
+    "travis": {
+      "code": "travis",
+      "name": "Travis",
+      "driverName": "Kenneth Alfeche",
+      "driverContact": "09171230001",
+      "driverLicense": "N01-01-123456",
+      "driverExperience": "7 years",
+      "ratePerHour": 0
+    },
+    "jac": {
+      "code": "jac",
+      "name": "JAC",
+      "driverName": "Kenneth Alfeche",
+      "driverContact": "09171230002",
+      "driverLicense": "N01-02-234567",
+      "driverExperience": "6 years",
+      "ratePerHour": 0
+    }
+  },
+  "gyms": {
+    "barangay_main_gym": {
+      "code": "barangay_main_gym",
+      "name": "Barangay Main Gym",
+      "ratePerHour": 0
+    },
+    "ruiz_gym": {
+      "code": "ruiz_gym",
+      "name": "Ruiz Gym",
+      "ratePerHour": 0
+    },
+    "west_a_gym": {
+      "code": "west_a_gym",
+      "name": "West A Gym",
+      "ratePerHour": 0
+    }
+  }
+}

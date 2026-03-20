@@ -1,0 +1,119 @@
+<%- include('partials/header', { currentPage: 'news', user: user }) %>
+
+<!-- Page Header -->
+<section class="page-header">
+    <div class="container">
+        <h1><%= announcement.title %></h1>
+        <div class="breadcrumb">
+            <a href="/">Home</a> <i class="fas fa-chevron-right"></i> 
+            <a href="/news">News</a> <i class="fas fa-chevron-right"></i> 
+            <span><%= announcement.title.substring(0, 30) %>...</span>
+        </div>
+    </div>
+</section>
+
+<!-- Single News Section -->
+<section class="single-news modern-single-news">
+    <div class="container">
+        <div class="article-layout">
+            <article class="news-article">
+                <div class="article-meta">
+                    <span class="date">
+                        <i class="far fa-calendar-alt"></i> 
+                        <%= new Date(announcement.date).toLocaleDateString('en-US', { 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        }) %>
+                    </span>
+                </div>
+
+                <% if (announcement.image) { %>
+                    <div class="article-image">
+                        <img src="/uploads/<%= announcement.image %>" alt="<%= announcement.title %>" loading="eager" onerror="this.onerror=null;this.src='/images/logo.jpg';this.classList.add('fallback');">
+                    </div>
+                <% } %>
+
+                <div class="article-content">
+                    <% const articleParagraphs = String(announcement.content || '').split(/\n+/).map(t => t.trim()).filter(Boolean); %>
+                    <% if (articleParagraphs.length === 0) { %>
+                        <p>No additional details available.</p>
+                    <% } %>
+                    <% articleParagraphs.forEach(paragraph => { %>
+                        <p><%= paragraph %></p>
+                    <% }) %>
+                </div>
+
+                <div class="article-footer">
+                    <a href="/news" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to News
+                    </a>
+                    
+                    <div class="share-buttons">
+                        <span>Share:</span>
+                        <a href="#" class="share-facebook"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="share-twitter"><i class="fab fa-twitter"></i></a>
+                    </div>
+                </div>
+            </article>
+
+            <% if (relatedAnnouncements && relatedAnnouncements.length > 0) { %>
+                <aside class="related-news">
+                    <h3>Related News</h3>
+                    <div class="related-list">
+                        <% relatedAnnouncements.forEach(item => { %>
+                            <a href="/news/<%= item._id %>" class="related-item">
+                                <strong><%= item.title %></strong>
+                                <small><%= new Date(item.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) %></small>
+                            </a>
+                        <% }) %>
+                    </div>
+                </aside>
+            <% } %>
+        </div>
+    </div>
+</section>
+
+<style>
+.modern-single-news{padding:54px 0 74px;background:linear-gradient(180deg,#f7faff,#edf3fb)}
+.modern-single-news > .container{max-width:1280px}
+.modern-single-news .article-layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(250px,1fr);gap:22px}
+.modern-single-news .news-article{background:#fff;border:1px solid #d8e2ef;border-radius:18px;padding:24px;box-shadow:0 12px 24px rgba(29,50,74,.08)}
+.modern-single-news .article-meta{margin-bottom:14px;color:#52667b;font-size:1rem}
+.modern-single-news .article-meta .date{display:flex;align-items:center;gap:8px}
+.modern-single-news .article-image{width:100%;background:#eef3fa;border:1px solid #dde6f2;border-radius:14px;overflow:hidden;margin-bottom:18px}
+.modern-single-news .article-image img{display:block;width:100%;height:auto;max-height:720px;object-fit:contain}
+.modern-single-news .article-image img.fallback{object-fit:cover;max-height:420px}
+.modern-single-news .article-content p{font-size:1.1rem;line-height:1.9;color:#34495e;margin-bottom:1.05rem}
+.modern-single-news .article-footer{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;padding-top:14px;border-top:1px solid #e2eaf4}
+.modern-single-news .share-buttons{display:flex;gap:10px;align-items:center}
+.modern-single-news .share-buttons span{font-weight:700;color:#4a6077}
+.modern-single-news .share-buttons a{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef4fc;color:#2f4f70}
+.modern-single-news .related-news{background:#fff;border:1px solid #d8e2ef;border-radius:16px;padding:18px;height:fit-content;position:sticky;top:92px}
+.modern-single-news .related-news h3{font-size:1.2rem;margin-bottom:12px;color:#233b55}
+.modern-single-news .related-list{display:flex;flex-direction:column;gap:10px}
+.modern-single-news .related-item{display:block;padding:10px 12px;border:1px solid #e3ebf6;border-radius:12px;background:#f8fbff;text-decoration:none}
+.modern-single-news .related-item strong{display:block;color:#274564;line-height:1.45}
+.modern-single-news .related-item small{display:block;color:#667d95;margin-top:4px}
+.modern-single-news .related-item:hover{background:#edf4ff}
+@media (max-width:1024px){
+  .modern-single-news .article-layout{grid-template-columns:1fr}
+  .modern-single-news .related-news{position:static}
+}
+@media (max-width:768px){
+  .modern-single-news{padding:40px 0 58px}
+  .modern-single-news .news-article{padding:16px;border-radius:14px}
+  .modern-single-news .article-meta{font-size:.92rem}
+  .modern-single-news .article-content p{font-size:1.03rem;line-height:1.82}
+  .modern-single-news .article-image img{max-height:420px}
+}
+@media (max-width:480px){
+  .modern-single-news .article-content p{font-size:1rem;line-height:1.75}
+  .modern-single-news .article-image img{max-height:320px}
+  .modern-single-news .share-buttons span{display:none}
+}
+</style>
+
+<%- include('partials/footer') %>

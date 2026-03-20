@@ -1,0 +1,26 @@
+﻿<%- include('partials/header', { currentPage: 'services', user: user }) %>
+
+<section class="page-section">
+  <div class="container">
+    <a href="/services" class="btn btn-light">&larr; Back to Services</a>
+    <article class="card" style="margin-top:12px;">
+      <h1><%= service.name %></h1>
+      <p><%= service.description %></p>
+      <p><strong>Category:</strong> <%= service.category || 'General' %></p>
+      <p><strong>Requirements:</strong> <%= service.requirements || 'None' %></p>
+      <p><strong>Fee:</strong> <%= service.fee || 'Free' %></p>
+      <p><strong>Duration:</strong> <%= service.duration || 'Same day' %></p>
+      <a class="btn btn-primary" href="/contact">Contact for Assistance</a>
+    </article>
+  </div>
+</section>
+
+<style>
+.page-section{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:16px}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;display:inline-block}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+</style>
+
+<%- include('partials/footer') %>

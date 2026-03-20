@@ -1,0 +1,50 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-announcements', user: user }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <h1><%= announcement ? 'Edit Announcement' : 'Create Announcement' %></h1>
+
+    <form action="<%= announcement ? '/admin/announcements/edit/' + announcement._id : '/admin/announcements' %>" method="POST" enctype="multipart/form-data" class="card form-grid">
+      <label>Title
+        <input type="text" name="title" value="<%= announcement ? announcement.title : '' %>" required>
+      </label>
+      <label>Category
+        <select name="category">
+          <option value="general" <%= announcement && announcement.category === 'general' ? 'selected' : '' %>>General</option>
+          <option value="event" <%= announcement && announcement.category === 'event' ? 'selected' : '' %>>Event</option>
+          <option value="emergency" <%= announcement && announcement.category === 'emergency' ? 'selected' : '' %>>Emergency</option>
+          <option value="notice" <%= announcement && announcement.category === 'notice' ? 'selected' : '' %>>Notice</option>
+        </select>
+      </label>
+      <label>Content
+        <textarea name="content" rows="8" required><%= announcement ? announcement.content : '' %></textarea>
+      </label>
+      <label>Image
+        <input type="file" name="image" accept="image/*">
+      </label>
+      <% if (announcement && announcement.image) { %>
+        <div class="preview"><img src="/uploads/<%= announcement.image %>" alt="preview"></div>
+      <% } %>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit"><%= announcement ? 'Update' : 'Create' %></button>
+        <a class="btn btn-light" href="/admin/announcements">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.form-grid{display:grid;gap:10px}
+label{display:grid;gap:6px}
+input,textarea,select{padding:10px;border:1px solid #cfd5df;border-radius:8px}
+.preview img{width:120px;height:120px;object-fit:cover;border-radius:8px;border:1px solid #e4e8ef}
+.actions{display:flex;gap:8px}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;display:inline-block;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

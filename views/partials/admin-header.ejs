@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title><%= typeof title !== 'undefined' ? title : 'Barangay San Antonio Admin Panel' %></title>
+    <link rel="icon" type="image/jpeg" href="/images/logo.jpg">
+    <link rel="shortcut icon" href="/images/logo.jpg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <%
+      const current = typeof currentPage !== 'undefined' ? currentPage : '';
+      const currentUser = (typeof user !== 'undefined' && user) ? user : null;
+      const role = currentUser ? currentUser.role : 'admin';
+      const fallbackPermissionMap = {
+        'super-admin': ['manage-system'],
+        admin: ['manage-content', 'manage-announcements', 'manage-officials', 'manage-services', 'manage-correspondence', 'manage-bookings'],
+        treasurer: ['manage-bookings', 'manage-drivers', 'manage-collections', 'manage-disbursements', 'manage-budgets'],
+        'assistant-treasurer': ['manage-bookings', 'manage-drivers', 'manage-collections'],
+        secretary: ['manage-content', 'manage-announcements', 'manage-officials', 'manage-services', 'manage-correspondence'],
+        'assistant-secretary': ['manage-content', 'manage-announcements', 'manage-correspondence']
+      };
+      const roleLabelMap = {
+        'super-admin': 'Super Admin',
+        admin: 'Admin',
+        treasurer: 'Treasurer',
+        'assistant-treasurer': 'Assistant Treasurer',
+        secretary: 'Secretary',
+        'assistant-secretary': 'Assistant Secretary'
+      };
+      const roleLabel = roleLabelMap[role] || 'Admin';
+      const explicitHeaderTitle = typeof headerTitle !== 'undefined' && headerTitle ? headerTitle : '';
+      const explicitHeaderSubtitle = typeof headerSubtitle !== 'undefined' && headerSubtitle ? headerSubtitle : '';
+      const isSuperAdmin = role === 'super-admin';
+      const dashboardHref = isSuperAdmin ? '/admin/super/dashboard' : '/admin/dashboard';
+      const profileHref = isSuperAdmin ? '/admin/super/settings' : '/admin/profile';
+      const isTreasuryRole = role === 'treasurer' || role === 'assistant-treasurer';
+      const isSecretaryRole = role === 'secretary' || role === 'assistant-secretary';
+      const grantedPermissions = Array.isArray(typeof adminPermissions !== 'undefined' ? adminPermissions : null)
+        ? adminPermissions
+        : (Array.isArray(fallbackPermissionMap[role]) ? fallbackPermissionMap[role] : []);
+      const normalizedPermissions = new Set(
+        grantedPermissions.map((item) => String(item || '').trim().toLowerCase()).filter(Boolean)
+      );
+      const hasPermission = (...required) => (
+        isSuperAdmin ||
+        normalizedPermissions.has('manage-system') ||
+        normalizedPermissions.has('*') ||
+        required.some((item) => normalizedPermissions.has(String(item || '').trim().toLowerCase()))
+      );
+      const navItems = isSuperAdmin
+        ? [
+            { href: '/admin/super/dashboard', label: 'Dashboard', icon: 'fa-chart-line', active: current === 'super-dashboard' },
+            { href: '/admin/super/modules', label: 'Modules', icon: 'fa-table-cells-large', active: current === 'super-modules' },
+            { href: '/admin/super/users', label: 'Users', icon: 'fa-users-cog', active: current === 'super-module' },
+            { href: '/admin/super/content', label: 'Content', icon: 'fa-layer-group', active: current === 'super-module' },
+            { href: '/admin/super/bookings', label: 'Bookings', icon: 'fa-calendar-check', active: current === 'super-module' },
+            { href: '/admin/super/drivers', label: 'Drivers', icon: 'fa-id-card', active: current === 'super-module' },
+            { href: '/admin/super/whereabouts', label: 'Whereabouts', icon: 'fa-location-dot', active: current === 'super-module' },
+            { href: '/admin/super/system', label: 'System', icon: 'fa-server', active: current === 'super-system' || current === 'super-logs' },
+            { href: '/admin/super/settings', label: 'Settings', icon: 'fa-sliders', active: current === 'super-settings' }
+          ]
+        : [
+            { href: '/admin/dashboard', label: 'Dashboard', icon: 'fa-chart-pie', active: current === 'admin-dashboard' },
+            { href: '/admin/announcements', label: 'Announcements', icon: 'fa-bullhorn', active: current === 'admin-announcements', hidden: !hasPermission('manage-announcements') },
+            { href: '/admin/officials', label: 'Officials', icon: 'fa-user-tie', active: current === 'admin-officials', hidden: !hasPermission('manage-officials') },
+            { href: '/admin/services', label: 'Services', icon: 'fa-concierge-bell', active: current === 'admin-services', hidden: !hasPermission('manage-services') },
+            { href: '/admin/contacts', label: 'Messages', icon: 'fa-envelope-open-text', active: current === 'admin-contacts', hidden: !hasPermission('manage-correspondence') },
+            { href: '/admin/bookings', label: 'Bookings', icon: 'fa-calendar-days', active: current === 'admin-bookings', hidden: !hasPermission('manage-bookings') },
+            { href: '/admin/treasury', label: 'Treasury', icon: 'fa-coins', active: current === 'admin-treasury', hidden: !(isTreasuryRole && hasPermission('manage-collections', 'manage-disbursements', 'manage-budgets')) },
+            { href: '/admin/secretariat', label: 'Secretariat', icon: 'fa-clipboard-list', active: current === 'admin-secretariat', hidden: !(isSecretaryRole && hasPermission('manage-correspondence', 'manage-announcements')) },
+            { href: '/admin/profile', label: 'Profile', icon: 'fa-user-gear', active: current === 'admin-profile' }
+          ];
+      const visibleNavItems = navItems.filter((item) => !item.hidden);
+      const activeNavItem = visibleNavItems.find((item) => item.active) || null;
+      const currentSectionLabel = explicitHeaderTitle || (activeNavItem ? activeNavItem.label : `${roleLabel} Workspace`);
+      const currentSectionSubtitle = explicitHeaderSubtitle || `${roleLabel} workspace for ${currentUser && currentUser.fullName ? currentUser.fullName : 'authenticated session'}`;
+      const userInitials = currentUser && currentUser.fullName
+        ? currentUser.fullName.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join('')
+        : 'BS';
+      const shellSearchItems = [
+        ...visibleNavItems.map((item) => ({ label: item.label, href: item.href })),
+        { label: isSuperAdmin ? 'Settings' : 'Profile', href: profileHref },
+        { label: 'Logout', href: '/admin/logout' }
+      ];
+    %>
+    <style>
+        :root {
+            --admin-sidebar-width: 252px;
+            --admin-topbar-height: 70px;
+            --admin-sidebar-bg: linear-gradient(180deg, #13283b 0%, #1d3b57 46%, #234866 100%);
+            --admin-sidebar-text: rgba(242, 248, 255, 0.9);
+            --admin-sidebar-muted: rgba(210, 227, 243, 0.72);
+            --admin-accent: #f39c12;
+            --admin-accent-strong: #e67e22;
+            --admin-border: rgba(173, 198, 220, 0.2);
+            --admin-surface: rgba(255, 255, 255, 0.9);
+        }
+
+        body.admin-interface {
+            background: #eef4fa;
+            color: #223449;
+            min-height: 100vh;
+        }
+
+        .admin-sidebar-shell {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--admin-sidebar-width);
+            background: var(--admin-sidebar-bg);
+            color: var(--admin-sidebar-text);
+            padding: 16px 14px 14px;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 16px 0 34px rgba(10, 24, 38, 0.18);
+            z-index: 1100;
+            overflow-y: auto;
+        }
+
+        .admin-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 8px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 12px;
+            text-decoration: none;
+            color: #ffffff;
+        }
+
+        .admin-brand-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .admin-brand-badge img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .admin-brand h1 {
+            margin: 0;
+            font-size: 1.02rem;
+            line-height: 1.2;
+            color: #ffffff;
+        }
+
+        .admin-brand span {
+            display: block;
+            margin-top: 2px;
+            font-size: 0.74rem;
+            color: var(--admin-sidebar-muted);
+        }
+
+        .admin-role-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin: 0 8px 10px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fdf3dd;
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .admin-side-nav {
+            display: grid;
+            gap: 6px;
+        }
+
+        .admin-side-link {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 11px;
+            border-radius: 12px;
+            color: var(--admin-sidebar-text);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.94rem;
+            border: 1px solid transparent;
+            transition: all 0.25s ease;
+        }
+
+        .admin-side-link:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            transform: translateX(3px);
+        }
+
+        .admin-side-link.active {
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.26), rgba(230, 126, 34, 0.32));
+            border-color: rgba(255, 214, 150, 0.28);
+            color: #ffffff;
+            box-shadow: 0 12px 24px rgba(10, 24, 38, 0.16);
+        }
+
+        .admin-side-link i {
+            width: 18px;
+            text-align: center;
+            color: #ffd18d;
+        }
+
+        .admin-side-footer {
+            margin-top: 14px;
+            padding: 12px 11px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--admin-sidebar-muted);
+            font-size: 0.82rem;
+            line-height: 1.55;
+        }
+
+        .admin-topbar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: var(--admin-sidebar-width);
+            height: var(--admin-topbar-height);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 0 16px;
+            background: rgba(245, 249, 253, 0.88);
+            border-bottom: 1px solid rgba(199, 214, 228, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 1090;
+        }
+
+        .admin-topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .admin-sidebar-toggle {
+            display: none;
+            width: 42px;
+            height: 42px;
+            border: 1px solid #d2dde8;
+            border-radius: 12px;
+            background: #ffffff;
+            color: #23435f;
+            cursor: pointer;
+        }
+
+        .admin-topbar-title strong {
+            display: block;
+            color: #1f3449;
+            font-size: 0.96rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-topbar-title span {
+            display: block;
+            margin-top: 2px;
+            color: #6b7f93;
+            font-size: 0.8rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: nowrap;
+            justify-content: flex-end;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .admin-topbar-search {
+            min-width: 200px;
+            max-width: 320px;
+            flex: 1 1 280px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 7px 7px 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #d7e2ed;
+            box-shadow: 0 10px 24px rgba(26, 43, 63, 0.05);
+        }
+
+        .admin-topbar-search i {
+            color: #6d8195;
+        }
+
+        .admin-topbar-search input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.9rem;
+            color: #223449;
+            min-width: 0;
+            padding: 0;
+        }
+
+        .admin-topbar-search input::placeholder {
+            color: #7c8fa3;
+        }
+
+        .admin-topbar-search button,
+        .admin-topbar-link,
+        .admin-topbar-icon,
+        .admin-mobile-search-toggle,
+        .admin-user-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.89rem;
+            background: #ffffff;
+            color: #26435d;
+            border: 1px solid #d7e2ed;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+
+        .admin-topbar-search button {
+            cursor: pointer;
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #ffffff;
+            border-color: transparent;
+            padding-inline: 14px;
+        }
+
+        .admin-topbar-link {
+            text-decoration: none;
+        }
+
+        .admin-topbar-icon,
+        .admin-mobile-search-toggle,
+        .admin-user-trigger {
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .admin-topbar-icon,
+        .admin-mobile-search-toggle {
+            position: relative;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+        }
+
+        .admin-mobile-search-toggle {
+            display: none;
+        }
+
+        .admin-topbar-icon-badge {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #e67e22;
+            box-shadow: 0 0 0 3px #ffffff;
+        }
+
+        .admin-topbar-link.logout {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: #ffffff;
+            border-color: transparent;
+        }
+
+        .admin-topbar-search button:hover,
+        .admin-topbar-link:hover,
+        .admin-topbar-icon:hover,
+        .admin-user-trigger:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px rgba(26, 43, 63, 0.08);
+        }
+
+        .admin-topbar-search:focus-within,
+        .admin-topbar-icon:focus-visible,
+        .admin-user-trigger:focus-visible {
+            border-color: rgba(230, 126, 34, 0.36);
+            box-shadow: 0 0 0 4px rgba(230, 126, 34, 0.12);
+            outline: none;
+        }
+
+        .admin-popover-wrap,
+        .admin-user-menu {
+            position: relative;
+        }
+
+        .admin-popover {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: min(320px, calc(100vw - 32px));
+            padding: 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid #d7e2ed;
+            box-shadow: 0 20px 36px rgba(19, 37, 55, 0.16);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(6px);
+            transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+            z-index: 1200;
+        }
+
+        .admin-popover.is-open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .admin-popover h4 {
+            margin: 0 0 12px;
+            color: #20364c;
+            font-size: 0.96rem;
+        }
+
+        .admin-notice-list {
+            margin: 0;
+            padding-left: 18px;
+            color: #4d657d;
+            line-height: 1.5;
+            font-size: 0.88rem;
+        }
+
+        .admin-user-trigger {
+            padding: 7px 10px 7px 7px;
+            min-width: 0;
+            max-width: 200px;
+        }
+
+        .admin-user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1b4467, #335f83);
+            color: #ffffff;
+            font-size: 0.84rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .admin-user-copy {
+            display: grid;
+            text-align: left;
+            line-height: 1.25;
+            min-width: 0;
+        }
+
+        .admin-user-copy strong {
+            color: #20364c;
+            font-size: 0.88rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .admin-user-copy small {
+            display: none;
+        }
+
+        .admin-user-menu .admin-popover {
+            width: 260px;
+        }
+
+        .admin-user-summary {
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #e3ebf3;
+        }
+
+        .admin-user-summary strong,
+        .admin-user-summary span {
+            display: block;
+        }
+
+        .admin-user-summary strong {
+            color: #20364c;
+            font-size: 0.96rem;
+        }
+
+        .admin-user-summary span {
+            margin-top: 4px;
+            color: #5f7489;
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        .admin-user-menu-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 11px;
+            border-radius: 12px;
+            color: #23435f;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .admin-user-menu-link:hover {
+            background: #f2f7fb;
+        }
+
+        .admin-main {
+            margin-left: var(--admin-sidebar-width);
+            padding-top: calc(var(--admin-topbar-height) + 8px);
+            min-height: 100vh;
+        }
+
+        .admin-mobile-search-drawer {
+            display: none;
+        }
+
+        .admin-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(10, 23, 36, 0.38);
+            z-index: 1080;
+        }
+
+        @media (max-width: 1100px) {
+            .admin-sidebar-shell {
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+            }
+
+            body.admin-sidebar-open .admin-sidebar-shell {
+                transform: translateX(0);
+            }
+
+            .admin-topbar {
+                left: 0;
+                padding: 0 14px;
+            }
+
+            .admin-main {
+                margin-left: 0;
+            }
+
+            .admin-sidebar-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            body.admin-sidebar-open .admin-backdrop {
+                display: block;
+            }
+        }
+
+        @media (max-width: 1360px) {
+            .admin-topbar-search {
+                max-width: 280px;
+            }
+
+            .admin-user-trigger {
+                max-width: 156px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .admin-topbar {
+                position: sticky;
+                top: 0;
+                right: auto;
+                left: auto;
+                height: auto;
+                min-height: var(--admin-topbar-height);
+                align-items: flex-start;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 10px;
+                padding: 12px 14px;
+                box-shadow: 0 12px 28px rgba(18, 34, 49, 0.08);
+            }
+
+            .admin-topbar-left,
+            .admin-topbar-actions {
+                width: 100%;
+            }
+
+            .admin-topbar-left {
+                gap: 12px;
+            }
+
+            .admin-topbar-title {
+                min-width: 0;
+            }
+
+            .admin-topbar-title strong {
+                font-size: 1rem;
+            }
+
+            .admin-topbar-title span {
+                white-space: normal;
+                line-height: 1.35;
+            }
+
+            .admin-topbar-actions {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto auto auto;
+                gap: 8px;
+                align-items: stretch;
+            }
+
+            .admin-topbar-search,
+            .admin-user-menu,
+            .admin-popover-wrap,
+            .admin-topbar-link.logout {
+                width: 100%;
+            }
+
+            .admin-topbar-search {
+                grid-column: 1 / -1;
+            }
+
+            .admin-topbar-search,
+            .admin-user-trigger,
+            .admin-topbar-link.logout {
+                width: 100%;
+            }
+
+            .admin-topbar-search {
+                max-width: none;
+                min-width: 0;
+                flex: 1 1 100%;
+            }
+
+            .admin-user-trigger,
+            .admin-topbar-link.logout {
+                justify-content: center;
+            }
+
+            .admin-user-trigger {
+                max-width: none;
+            }
+
+            .admin-popover {
+                left: 0;
+                right: auto;
+                width: 100%;
+            }
+
+            .admin-main {
+                padding-top: 12px;
+            }
+
+            body.admin-topbar-scrolled .admin-topbar {
+                gap: 8px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+            }
+
+            body.admin-topbar-scrolled .admin-topbar-title span {
+                display: none;
+            }
+
+            body.admin-topbar-scrolled .admin-topbar-search {
+                display: none;
+            }
+
+            body.admin-topbar-scrolled .admin-topbar-actions {
+                grid-template-columns: auto auto auto auto;
+                justify-content: end;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .admin-topbar {
+                padding: 12px;
+            }
+
+            .admin-topbar-left {
+                align-items: flex-start;
+            }
+
+            .admin-topbar-title span {
+                display: none;
+            }
+
+            .admin-topbar-actions {
+                grid-template-columns: auto auto auto auto;
+            }
+
+            .admin-popover-wrap {
+                width: auto;
+            }
+
+            .admin-user-menu {
+                min-width: 0;
+            }
+
+            .admin-user-copy strong {
+                font-size: 0.84rem;
+            }
+
+            .admin-topbar-search {
+                display: none;
+            }
+
+            .admin-mobile-search-toggle {
+                display: inline-flex;
+            }
+
+            .admin-mobile-search-drawer {
+                display: block;
+                width: 100%;
+                overflow: hidden;
+                max-height: 0;
+                opacity: 0;
+                transform: translateY(-6px);
+                transition: max-height 0.22s ease, opacity 0.18s ease, transform 0.18s ease;
+            }
+
+            .admin-mobile-search-drawer.is-open {
+                max-height: 92px;
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+            .admin-mobile-search-form {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 0 2px;
+            }
+
+            .admin-mobile-search-form .admin-topbar-search {
+                display: flex;
+            }
+
+            body.admin-topbar-scrolled .admin-mobile-search-drawer.is-open .admin-topbar-search {
+                display: flex;
+            }
+
+            .admin-main {
+                padding-top: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .admin-topbar-actions {
+                grid-template-columns: auto auto auto auto;
+            }
+
+            .admin-mobile-search-drawer.is-open {
+                max-height: 88px;
+            }
+
+            .admin-user-menu,
+            .admin-popover-wrap {
+                width: auto;
+            }
+
+            .admin-topbar-icon,
+            .admin-mobile-search-toggle,
+            .admin-user-trigger,
+            .admin-topbar-link.logout {
+                width: 44px;
+                height: 44px;
+                padding: 0;
+                border-radius: 12px;
+                justify-content: center;
+            }
+
+            .admin-user-trigger {
+                max-width: none;
+            }
+
+            .admin-user-copy,
+            .admin-user-trigger .fa-chevron-down,
+            .admin-topbar-link.logout span {
+                display: none;
+            }
+
+            .admin-topbar-link.logout {
+                font-size: 0;
+            }
+
+            .admin-topbar-link.logout i {
+                font-size: 1rem;
+                margin: 0;
+            }
+
+            .admin-main {
+                padding-top: 8px;
+            }
+        }
+    </style>
+</head>
+<body class="admin-interface role-<%= role %>">
+    <aside class="admin-sidebar-shell" id="adminSidebar">
+        <a href="<%= dashboardHref %>" class="admin-brand">
+            <span class="admin-brand-badge">
+                <img src="/images/logo.jpg" alt="Barangay San Antonio Logo">
+            </span>
+            <span>
+                <h1>Barangay San Antonio</h1>
+                <span>Management Panel</span>
+            </span>
+        </a>
+
+        <div class="admin-role-chip">
+            <i class="fas <%= isSuperAdmin ? 'fa-crown' : 'fa-shield-alt' %>"></i>
+            <span><%= roleLabel %></span>
+        </div>
+
+        <nav class="admin-side-nav">
+            <% navItems.forEach(item => { %>
+                <% if (!item.hidden) { %>
+                    <a href="<%= item.href %>" class="admin-side-link <%= item.active ? 'active' : '' %>">
+                        <i class="fas <%= item.icon %>"></i>
+                        <span><%= item.label %></span>
+                    </a>
+                <% } %>
+            <% }) %>
+        </nav>
+
+        <div class="admin-side-footer">
+            Admin and Super Admin pages now use a separate workspace layout, independent from the public website navigation.
+        </div>
+    </aside>
+
+    <div class="admin-backdrop" id="adminBackdrop"></div>
+
+    <header class="admin-topbar">
+        <div class="admin-topbar-left">
+            <button class="admin-sidebar-toggle" id="adminSidebarToggle" aria-label="Open admin navigation">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="admin-topbar-title">
+                <strong><%= currentSectionLabel %></strong>
+                <span><%= currentSectionSubtitle %></span>
+            </div>
+        </div>
+
+        <div class="admin-topbar-actions">
+            <form class="admin-topbar-search" id="adminShellSearchForm" autocomplete="off">
+                <i class="fas fa-magnifying-glass"></i>
+                <input
+                    type="search"
+                    id="adminShellSearchInput"
+                    list="adminShellSearchList"
+                    placeholder="Search workspace"
+                    aria-label="Search admin workspace">
+                <button type="submit">Go</button>
+            </form>
+            <button type="button" class="admin-mobile-search-toggle" id="adminMobileSearchToggle" aria-label="Open workspace search" aria-expanded="false">
+                <i class="fas fa-magnifying-glass"></i>
+            </button>
+            <datalist id="adminShellSearchList">
+                <% shellSearchItems.forEach((item) => { %>
+                    <option value="<%= item.label %>"></option>
+                <% }) %>
+            </datalist>
+
+            <div class="admin-popover-wrap">
+                <button type="button" class="admin-topbar-icon" id="adminShellNoticeToggle" aria-label="Open workspace notices" aria-expanded="false">
+                    <i class="fas fa-bell"></i>
+                    <span class="admin-topbar-icon-badge"></span>
+                </button>
+                <div class="admin-popover" id="adminShellNoticePanel">
+                    <h4>Workspace Notices</h4>
+                    <ul class="admin-notice-list">
+                        <li>Primary navigation is now handled by the left sidebar.</li>
+                        <li>Use search to jump directly to a module or account page.</li>
+                        <li>Account settings and sign-out stay available in the top bar.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="admin-user-menu">
+                <button type="button" class="admin-user-trigger" id="adminUserMenuToggle" aria-label="Open account menu" aria-expanded="false">
+                    <span class="admin-user-avatar"><%= userInitials %></span>
+                    <span class="admin-user-copy">
+                        <strong><%= currentUser && currentUser.fullName ? currentUser.fullName : 'Admin User' %></strong>
+                        <small>Account Menu</small>
+                    </span>
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="admin-popover" id="adminUserMenuPanel">
+                    <div class="admin-user-summary">
+                        <strong><%= currentUser && currentUser.fullName ? currentUser.fullName : 'Admin User' %></strong>
+                        <span><%= currentUser && currentUser.email ? currentUser.email : 'Authenticated admin session' %></span>
+                        <span>Role: <%= roleLabel %></span>
+                    </div>
+                    <a href="<%= profileHref %>" class="admin-user-menu-link"><i class="fas fa-user-cog"></i> <%= isSuperAdmin ? 'Open Settings' : 'Open Profile' %></a>
+                </div>
+            </div>
+
+            <a href="/admin/logout" class="admin-topbar-link logout"><i class="fas fa-right-from-bracket"></i> Logout</a>
+        </div>
+
+        <div class="admin-mobile-search-drawer" id="adminMobileSearchDrawer">
+            <form class="admin-mobile-search-form" id="adminMobileSearchForm" autocomplete="off">
+                <div class="admin-topbar-search">
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input
+                        type="search"
+                        id="adminMobileSearchInput"
+                        list="adminShellSearchList"
+                        placeholder="Search workspace"
+                        aria-label="Search admin workspace">
+                    <button type="submit">Go</button>
+                </div>
+            </form>
+        </div>
+    </header>
+
+    <script type="application/json" id="adminShellSearchData"><%- JSON.stringify(shellSearchItems) %></script>
+
+    <main class="admin-main">
+

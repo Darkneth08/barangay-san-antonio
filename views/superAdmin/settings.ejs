@@ -1,0 +1,78 @@
+<%- include('../partials/admin-header', { currentPage: 'super-settings', user: user }) %>
+
+<section class="settings-page">
+  <div class="container">
+    <h1>System Settings</h1>
+
+    <% if (success) { %><div class="alert success"><%= success %></div><% } %>
+    <% if (error) { %><div class="alert error"><%= error %></div><% } %>
+
+    <div class="settings-grid">
+      <form action="/admin/super/settings" method="POST" class="card">
+        <h3>General</h3>
+        <label>Barangay Name<input type="text" name="barangayName" value="<%= general.barangayName %>"></label>
+        <label>Address<input type="text" name="barangayAddress" value="<%= general.barangayAddress %>"></label>
+        <label>Contact Email<input type="email" name="contactEmail" value="<%= general.contactEmail %>"></label>
+        <label>Contact Phone<input type="text" name="contactPhone" value="<%= general.contactPhone %>"></label>
+        <button class="btn btn-primary" type="submit">Save General</button>
+      </form>
+
+      <form action="/admin/super/security-settings" method="POST" class="card">
+        <h3>Security</h3>
+        <label>Session Timeout (minutes)<input type="number" name="sessionTimeout" value="<%= security.sessionTimeout %>"></label>
+        <label>Max Login Attempts<input type="number" name="maxLoginAttempts" value="<%= security.maxLoginAttempts %>"></label>
+        <label>Password Minimum Length<input type="number" name="passwordMinLength" value="<%= security.passwordMinLength %>"></label>
+        <label class="check"><input type="checkbox" name="twoFactorAuth" <%= security.twoFactorAuth ? 'checked' : '' %>> Enable two-factor auth</label>
+        <label class="check"><input type="checkbox" name="allowRegistration" <%= security.allowRegistration ? 'checked' : '' %>> Allow registration</label>
+        <button class="btn btn-primary" type="submit">Save Security</button>
+      </form>
+
+      <form action="/admin/super/appearance-settings" method="POST" class="card">
+        <h3>Theme</h3>
+        <label>Primary Color<input type="color" name="primaryColor" value="<%= theme.primaryColor %>"></label>
+        <label>Secondary Color<input type="color" name="secondaryColor" value="<%= theme.secondaryColor %>"></label>
+        <label>Accent Color<input type="color" name="accentColor" value="<%= theme.accentColor %>"></label>
+        <label>Font Family
+          <select name="fontFamily">
+            <option value="Segoe UI" <%= theme.fontFamily === 'Segoe UI' ? 'selected' : '' %>>Segoe UI</option>
+            <option value="Arial" <%= theme.fontFamily === 'Arial' ? 'selected' : '' %>>Arial</option>
+            <option value="Tahoma" <%= theme.fontFamily === 'Tahoma' ? 'selected' : '' %>>Tahoma</option>
+            <option value="Verdana" <%= theme.fontFamily === 'Verdana' ? 'selected' : '' %>>Verdana</option>
+          </select>
+        </label>
+        <label>Logo URL<input type="text" name="logoUrl" value="<%= theme.logoUrl %>"></label>
+        <button class="btn btn-primary" type="submit">Save Theme</button>
+      </form>
+
+      <form action="/admin/super/settings/change-password" method="POST" class="card">
+        <h3>Change Password</h3>
+        <label>Current Password<input type="password" name="currentPassword" required></label>
+        <label>New Password<input type="password" name="newPassword" minlength="8" required></label>
+        <label>Confirm New Password<input type="password" name="confirmPassword" minlength="8" required></label>
+        <button class="btn btn-primary" type="submit">Update Password</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<style>
+.settings-page{background:#f5f7fb;min-height:100vh;padding:38px 0 56px}
+.settings-page .container{max-width:1280px}
+.settings-page h1{font-size:clamp(2.15rem,2.8vw,2.85rem);line-height:1.12;letter-spacing:-.02em;margin-bottom:20px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:16px;padding:24px;display:grid;gap:14px;box-shadow:0 10px 24px rgba(25,44,66,.06)}
+.card h3{margin-bottom:4px;font-size:1.32rem;line-height:1.3}
+label{display:grid;gap:8px;font-size:1.02rem;color:#31465c;font-weight:600;line-height:1.55}
+input,select,textarea{padding:14px 15px;border:1px solid #cfd5df;border-radius:10px;font-size:1rem;line-height:1.5}
+.check{display:flex;gap:8px;align-items:center}
+.alert{padding:12px 14px;border-radius:10px;margin-bottom:12px;font-size:.98rem;font-weight:600}
+.alert.success{background:#d7f7df;color:#196b2e}
+.alert.error{background:#ffe1e1;color:#8a1d1d}
+.btn{border:none;border-radius:10px;padding:13px 18px;cursor:pointer;font-size:1rem;font-weight:700}
+.btn-primary{background:#e67e22;color:#fff}
+@media (max-width:900px){.settings-page{padding:24px 0 40px}.settings-grid{grid-template-columns:1fr}.card{padding:18px}.settings-page h1{font-size:2rem}}
+</style>
+
+<%- include('../partials/admin-footer') %>
+
+

@@ -1,0 +1,35 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-officials', user: user }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <h1><%= official ? 'Edit Official' : 'Add Official' %></h1>
+
+    <form action="<%= official ? '/admin/officials/edit/' + official._id : '/admin/officials' %>" method="POST" enctype="multipart/form-data" class="card form-grid">
+      <label>Name<input type="text" name="name" value="<%= official ? official.name : '' %>" required></label>
+      <label>Position<input type="text" name="position" value="<%= official ? official.position : '' %>" required></label>
+      <label>Sort Order<input type="number" name="order" value="<%= official ? official.order : 0 %>"></label>
+      <label>Photo<input type="file" name="photo" accept="image/*"></label>
+      <% if (official && official.photo) { %><div class="preview"><img src="/uploads/<%= official.photo %>" alt="preview"></div><% } %>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit"><%= official ? 'Update' : 'Create' %></button>
+        <a class="btn btn-light" href="/admin/officials">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.form-grid{display:grid;gap:10px}
+label{display:grid;gap:6px}
+input{padding:10px;border:1px solid #cfd5df;border-radius:8px}
+.preview img{width:110px;height:110px;border-radius:8px;object-fit:cover}
+.actions{display:flex;gap:8px}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;display:inline-block;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

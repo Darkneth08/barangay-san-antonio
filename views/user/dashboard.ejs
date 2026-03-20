@@ -1,0 +1,1554 @@
+<%- include('../partials/header', { currentPage: 'user-dashboard' }) %>
+
+<div class="user-dashboard">
+    <!-- Welcome Banner with User Info -->
+    <div class="welcome-banner">
+        <div class="container">
+            <div class="welcome-content">
+                <div class="welcome-text">
+                    <h1>Welcome back, <span class="highlight"><%= user ? user.fullName : 'Resident' %></span>!</h1>
+                    <p class="welcome-subtitle">Your barangay community portal</p>
+                    <div class="user-badges">
+                        <span class="badge verified"><i class="fas fa-check-circle"></i> Verified Resident</span>
+                        <span class="badge since"><i class="fas fa-calendar-alt"></i> Member since: <%= user && user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'N/A' %></span>
+                    </div>
+                </div>
+                <div class="welcome-stats">
+                    <div class="stat-chip">
+                        <i class="fas fa-envelope"></i>
+                        <span><%= typeof messagesCount !== 'undefined' ? messagesCount : 0 %> Messages</span>
+                    </div>
+                    <div class="stat-chip">
+                        <i class="fas fa-eye"></i>
+                        <span><%= typeof announcementsRead !== 'undefined' ? announcementsRead : 0 %> Reads</span>
+                    </div>
+                    <div class="stat-chip">
+                        <i class="fas fa-clock"></i>
+                        <span>Last Login: <%= user && user.lastLogin ? new Date(user.lastLogin).toLocaleDateString() : 'Today' %></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="features-header">
+            <div>
+                <h2><i class="fas fa-layer-group"></i> User Features</h2>
+                <p>Quick access to your most important barangay actions.</p>
+            </div>
+            <a href="/user/profile" class="features-manage-btn"><i class="fas fa-sliders-h"></i> Manage Profile</a>
+        </div>
+
+        <!-- Quick Actions Grid - Rearranged -->
+        <div class="quick-actions-grid">
+            <div class="quick-action-card priority" onclick="window.location.href='/user/bookings'">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #f39c12, #d97904);">
+                    <i class="fas fa-file-signature"></i>
+                </div>
+                <div class="quick-action-info">
+                    <h3>Facility Booking</h3>
+                    <p>Book barangay vehicle and basketball gym slots quickly.</p>
+                    <span class="action-badge"><%= typeof pendingBookings !== 'undefined' ? pendingBookings : 0 %> pending</span>
+                </div>
+                <i class="fas fa-arrow-right arrow-icon"></i>
+            </div>
+
+            <div class="quick-action-card priority" onclick="window.location.href='/user/services'">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #27ae60, #1f8d4d);">
+                    <i class="fas fa-concierge-bell"></i>
+                </div>
+                <div class="quick-action-info">
+                    <h3>Barangay Services</h3>
+                    <p>Browse all available services and requirements.</p>
+                    <span class="action-badge"><%= typeof servicesCount !== 'undefined' ? servicesCount : 0 %> services</span>
+                </div>
+                <i class="fas fa-arrow-right arrow-icon"></i>
+            </div>
+
+            <div class="quick-action-card tertiary" onclick="window.location.href='/user/announcements'">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #3498db, #2279b6);">
+                    <i class="fas fa-newspaper"></i>
+                </div>
+                <div class="quick-action-info">
+                    <h3>Announcements</h3>
+                    <p>Latest official updates</p>
+                    <span class="action-badge"><%= typeof announcementsCount !== 'undefined' ? announcementsCount : 0 %> new</span>
+                </div>
+                <i class="fas fa-arrow-right arrow-icon"></i>
+            </div>
+
+            <div class="quick-action-card tertiary" onclick="window.location.href='/user/notifications'">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #e74c3c, #bf3123);">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div class="quick-action-info">
+                    <h3>Notifications</h3>
+                    <p>Alerts and reminders</p>
+                    <span class="action-badge"><%= typeof unreadNotifications !== 'undefined' ? unreadNotifications : 0 %> unread</span>
+                </div>
+                <i class="fas fa-arrow-right arrow-icon"></i>
+            </div>
+
+            <div class="quick-action-card tertiary" onclick="window.location.href='/user/officials'">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #e67e22, #c86412);">
+                    <i class="fas fa-users-cog"></i>
+                </div>
+                <div class="quick-action-info">
+                    <h3>Barangay Officials</h3>
+                    <p>Meet the local leaders</p>
+                    <span class="action-badge"><%= typeof officialsCount !== 'undefined' ? officialsCount : 0 %> officials</span>
+                </div>
+                <i class="fas fa-arrow-right arrow-icon"></i>
+            </div>
+
+            <div class="quick-action-card tertiary" onclick="window.location.href='/user/contact'">
+                <div class="quick-action-icon" style="background: linear-gradient(135deg, #9b59b6, #7e409b);">
+                    <i class="fas fa-headset"></i>
+                </div>
+                <div class="quick-action-info">
+                    <h3>Support Center</h3>
+                    <p>Contact barangay support</p>
+                    <span class="action-badge">24/7</span>
+                </div>
+                <i class="fas fa-arrow-right arrow-icon"></i>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Left Column - Main Content -->
+            <div class="dashboard-left">
+                <!-- Recent Announcements with Enhanced Design -->
+                <div class="dashboard-card announcements-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i class="fas fa-bullhorn"></i>
+                            <h2>Recent Announcements</h2>
+                        </div>
+                        <a href="/user/announcements" class="view-all-link">View All <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                    
+                    <div class="announcements-list">
+                        <% if (typeof announcements !== 'undefined' && announcements && announcements.length > 0) { %>
+                            <% announcements.slice(0, 3).forEach(ann => { %>
+                                <div class="announcement-item" onclick="window.location.href='/user/announcements/<%= ann._id %>'">
+                                    <div class="announcement-icon">
+                                        <i class="fas fa-bullhorn"></i>
+                                    </div>
+                                    <div class="announcement-content">
+                                        <div class="announcement-header">
+                                            <h4><%= ann.title %></h4>
+                                            <% if(ann.important) { %>
+                                                <span class="important-badge">Important</span>
+                                            <% } %>
+                                        </div>
+                                        <p><%= ann.content.substring(0, 100) %>...</p>
+                                        <div class="announcement-meta">
+                                            <span><i class="far fa-calendar"></i> <%= new Date(ann.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></span>
+                                            <span><i class="far fa-eye"></i> <%= ann.views || 0 %> views</span>
+                                        </div>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </div>
+                            <% }) %>
+                        <% } else { %>
+                            <div class="empty-state">
+                                <i class="fas fa-newspaper"></i>
+                                <p>No announcements yet</p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Barangay Officials Preview with Grid -->
+                <div class="dashboard-card officials-preview-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i class="fas fa-users"></i>
+                            <h2>Barangay Officials</h2>
+                        </div>
+                        <a href="/user/officials" class="view-all-link">View All <i class="fas fa-arrow-right"></i></a>
+                    </div>
+
+                    <div class="officials-preview-grid">
+                        <% if (typeof officials !== 'undefined' && officials && officials.length > 0) { %>
+                            <% officials.slice(0, 4).forEach(official => { %>
+                                <div class="official-preview-card">
+                                    <div class="official-preview-image">
+                                        <img src="/uploads/<%= official.photo || 'default-official.jpg' %>" alt="<%= official.name %>">
+                                    </div>
+                                    <div class="official-preview-info">
+                                        <h4><%= official.name %></h4>
+                                        <p><%= official.position %></p>
+                                    </div>
+                                </div>
+                            <% }) %>
+                        <% } else { %>
+                            <div class="empty-state">
+                                <i class="fas fa-users"></i>
+                                <p>No officials listed</p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Upcoming Events -->
+                <div class="dashboard-card events-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i class="fas fa-calendar-alt"></i>
+                            <h2>Upcoming Events</h2>
+                        </div>
+                        <a href="/user/events" class="view-all-link">View All <i class="fas fa-arrow-right"></i></a>
+                    </div>
+
+                    <div class="events-list">
+                        <% if (typeof events !== 'undefined' && events && events.length > 0) { %>
+                            <% events.slice(0, 3).forEach(event => { %>
+                                <div class="event-item">
+                                    <div class="event-date">
+                                        <span class="event-day"><%= new Date(event.date).getDate() %></span>
+                                        <span class="event-month"><%= new Date(event.date).toLocaleString('default', { month: 'short' }) %></span>
+                                    </div>
+                                    <div class="event-info">
+                                        <h4><%= event.title %></h4>
+                                        <p><i class="fas fa-map-marker-alt"></i> <%= event.location || 'Barangay Hall' %></p>
+                                    </div>
+                                    <span class="event-time"><%= new Date(event.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) %></span>
+                                </div>
+                            <% }) %>
+                        <% } else { %>
+                            <div class="empty-state">
+                                <i class="fas fa-calendar-times"></i>
+                                <p>No upcoming events</p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Profile & Stats -->
+            <div class="dashboard-right">
+                <!-- Profile Summary Card - Enhanced -->
+                <div class="dashboard-card profile-summary-card">
+                    <div class="profile-header">
+                        <div class="profile-avatar-large">
+                            <img src="/uploads/<%= user && user.profileImage ? user.profileImage : 'default-user.jpg' %>" alt="<%= user ? user.fullName : 'User' %>">
+                            <div class="avatar-edit" onclick="window.location.href='/user/profile'">
+                                <i class="fas fa-camera"></i>
+                            </div>
+                        </div>
+                        <div class="profile-info">
+                            <h3><%= user ? user.fullName : 'User' %></h3>
+                            <p class="profile-username">@<%= user ? user.username : 'username' %></p>
+                            <div class="profile-stats-mini">
+                                <div class="mini-stat">
+                                    <span class="mini-stat-value"><%= typeof messagesCount !== 'undefined' ? messagesCount : 0 %></span>
+                                    <span class="mini-stat-label">Messages</span>
+                                </div>
+                                <div class="mini-stat">
+                                    <span class="mini-stat-value"><%= typeof announcementsRead !== 'undefined' ? announcementsRead : 0 %></span>
+                                    <span class="mini-stat-label">Reads</span>
+                                </div>
+                                <div class="mini-stat">
+                                    <span class="mini-stat-value"><%= typeof bookingsCount !== 'undefined' ? bookingsCount : 0 %></span>
+                                    <span class="mini-stat-label">Bookings</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <i class="fas fa-envelope"></i>
+                            <div class="detail-content">
+                                <span class="detail-label">Email</span>
+                                <span class="detail-value"><%= user ? user.email : 'N/A' %></span>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-phone"></i>
+                            <div class="detail-content">
+                                <span class="detail-label">Phone</span>
+                                <span class="detail-value"><%= user && user.contactNumber ? user.contactNumber : 'Not provided' %></span>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <div class="detail-content">
+                                <span class="detail-label">Address</span>
+                                <span class="detail-value"><%= user && user.address ? user.address : 'Not provided' %></span>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-id-card"></i>
+                            <div class="detail-content">
+                                <span class="detail-label">Member Since</span>
+                                <span class="detail-value"><%= user && user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A' %></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="profile-actions">
+                        <a href="/user/profile" class="edit-profile-btn">
+                            <i class="fas fa-user-edit"></i> Edit Profile
+                        </a>
+                        <a href="/user/change-password" class="change-password-btn">
+                            <i class="fas fa-key"></i> Change Password
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Quick Stats Card - Enhanced -->
+                <div class="dashboard-card stats-card">
+                    <h3><i class="fas fa-chart-line"></i> Your Activity Overview</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-value"><%= typeof messagesCount !== 'undefined' ? messagesCount : 0 %></div>
+                            <div class="stat-label">Messages Sent</div>
+                            <div class="stat-trend <%= (messagesCount || 0) > 0 ? 'up' : 'neutral' %>">
+                                <i class="fas fa-arrow-up"></i> +0% 
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value"><%= typeof announcementsRead !== 'undefined' ? announcementsRead : 0 %></div>
+                            <div class="stat-label">Announcements Read</div>
+                            <div class="stat-trend <%= (announcementsRead || 0) > 0 ? 'up' : 'neutral' %>">
+                                <i class="fas fa-arrow-up"></i> +0%
+                            </div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value"><%= typeof bookingsCount !== 'undefined' ? bookingsCount : 0 %></div>
+                            <div class="stat-label">Bookings</div>
+                            <div class="stat-trend <%= (bookingsCount || 0) > 0 ? 'up' : 'neutral' %>">
+                                <i class="fas fa-arrow-up"></i> +0%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Services Quick Access - Enhanced -->
+                <div class="dashboard-card services-quick-card">
+                    <h3><i class="fas fa-concierge-bell"></i> Available Services</h3>
+                    <div class="services-quick-list">
+                        <% if (typeof services !== 'undefined' && services && services.length > 0) { %>
+                            <% services.slice(0, 5).forEach(service => { %>
+                                <a href="/user/services/<%= service._id %>" class="service-quick-item">
+                                    <div class="service-quick-icon">
+                                        <i class="fas fa-file-alt"></i>
+                                    </div>
+                                    <div class="service-quick-info">
+                                        <h4><%= service.name %></h4>
+                                        <p><%= service.fee || 'Free' %> • <%= service.duration || 'Same day' %></p>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            <% }) %>
+                        <% } else { %>
+                            <div class="empty-state">
+                                <p>No services available</p>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="dashboard-card quick-links-card">
+                    <h3><i class="fas fa-link"></i> Quick Links</h3>
+                    <div class="quick-links-grid">
+                        <a href="/user/bookings" class="quick-link">
+                            <i class="fas fa-file-signature"></i>
+                            <span>Book Vehicle/Gym</span>
+                        </a>
+                        <a href="/user/contact" class="quick-link">
+                            <i class="fas fa-calendar-check"></i>
+                            <span>Contact Office</span>
+                        </a>
+                        <a href="/user/services" class="quick-link">
+                            <i class="fas fa-credit-card"></i>
+                            <span>Browse Services</span>
+                        </a>
+                        <a href="/user/announcements" class="quick-link">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Latest News</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Messages Section - Enhanced -->
+        <div class="dashboard-card messages-preview-card">
+            <div class="card-header">
+                <div class="header-title">
+                    <i class="fas fa-comments"></i>
+                    <h2>Recent Messages</h2>
+                </div>
+                <a href="/user/messages" class="view-all-link">View All <i class="fas fa-arrow-right"></i></a>
+            </div>
+
+            <div class="messages-preview-list">
+                <% if (typeof messages !== 'undefined' && messages && messages.length > 0) { %>
+                    <% messages.slice(0, 4).forEach(msg => { %>
+                        <div class="message-preview-item <%= !msg.isRead ? 'unread' : '' %>" onclick="window.location.href='/user/my-messages'">
+                            <div class="message-icon">
+                                <i class="fas fa-envelope"></i>
+                            </div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <h4><%= msg.subject || 'No Subject' %></h4>
+                                    <span class="message-date"><%= new Date(msg.date).toLocaleDateString() %></span>
+                                </div>
+                                <p><%= msg.message.substring(0, 80) %>...</p>
+                                <div class="message-footer">
+                                    <span class="message-status <%= msg.isRead ? 'read' : 'unread' %>">
+                                        <%= msg.isRead ? 'Read' : 'Unread' %>
+                                    </span>
+                                    <% if(msg.replies > 0) { %>
+                                        <span class="message-replies">
+                                            <i class="fas fa-reply"></i> <%= msg.replies %> replies
+                                        </span>
+                                    <% } %>
+                                </div>
+                            </div>
+                            <i class="fas fa-chevron-right"></i>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <div class="empty-state">
+                        <i class="fas fa-envelope-open"></i>
+                        <p>No messages yet</p>
+                        <a href="/user/contact" class="btn btn-primary">Send a Message</a>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="help-section">
+            <div class="help-card">
+                <i class="fas fa-question-circle"></i>
+                <div class="help-content">
+                    <h4>Need Assistance?</h4>
+                    <p>Our support team is ready to help you with any concerns.</p>
+                </div>
+                <a href="/user/contact" class="btn-help">Contact Support</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Dashboard Styles */
+.user-dashboard {
+    background: #f5f7fa;
+    min-height: 100vh;
+    padding-bottom: 40px;
+}
+
+/* Welcome Banner */
+.welcome-banner {
+    background: linear-gradient(135deg, #2c3e50, #e67e22);
+    padding: 40px 0;
+    margin-bottom: 40px;
+    color: white;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.welcome-banner::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,0 100,100 0,100" fill="rgba(255,255,255,0.05)"/></svg>');
+    background-size: cover;
+}
+
+.welcome-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.welcome-text h1 {
+    font-size: 2.5rem;
+    margin-bottom: 15px;
+    font-weight: 700;
+}
+
+.welcome-text .highlight {
+    color: #f1c40f;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.welcome-subtitle {
+    font-size: 1.2rem;
+    opacity: 0.9;
+    margin-bottom: 15px;
+}
+
+.user-badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.badge {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+}
+
+.badge i {
+    margin-right: 5px;
+}
+
+.badge.verified i {
+    color: #2ecc71;
+}
+
+.welcome-stats {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.stat-chip {
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(10px);
+    padding: 10px 20px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+.stat-chip i {
+    color: #f1c40f;
+}
+
+/* Quick Actions Grid */
+.features-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.features-header h2 {
+    margin: 0 0 6px;
+    color: #1f3550;
+    font-size: 1.55rem;
+}
+
+.features-header h2 i {
+    color: #e67e22;
+    margin-right: 8px;
+}
+
+.features-header p {
+    margin: 0;
+    color: #5f7388;
+    font-size: 0.95rem;
+}
+
+.features-manage-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    background: linear-gradient(135deg, #2c3e50, #425c76);
+    color: #fff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 6px 14px rgba(44, 62, 80, 0.22);
+    transition: all 0.25s ease;
+}
+
+.features-manage-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 18px rgba(44, 62, 80, 0.26);
+}
+
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 34px;
+}
+
+.quick-action-card {
+    background: white;
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    grid-column: span 3;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 20px rgba(17, 38, 57, 0.08);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #ebf0f5;
+}
+
+.quick-action-card.priority {
+    grid-column: span 6;
+    padding: 22px;
+}
+
+.quick-action-card.tertiary {
+    grid-column: span 3;
+}
+
+.quick-action-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 5px;
+    height: 100%;
+    background: linear-gradient(135deg, #2c3e50, #e67e22);
+    transition: width 0.3s ease;
+}
+
+.quick-action-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 32px rgba(17, 38, 57, 0.14);
+}
+
+.quick-action-card:hover::before {
+    width: 100%;
+    opacity: 0.1;
+}
+
+.quick-action-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+}
+
+.quick-action-info {
+    flex: 1;
+}
+
+.quick-action-info h3 {
+    margin-bottom: 5px;
+    color: #22384e;
+    font-size: 1.05rem;
+}
+
+.quick-action-info p {
+    color: #5f7286;
+    font-size: 0.87rem;
+    margin: 0;
+    line-height: 1.3;
+}
+
+.quick-action-card.priority .quick-action-info h3 {
+    font-size: 1.2rem;
+}
+
+.quick-action-card.priority .quick-action-info p {
+    font-size: 0.92rem;
+}
+
+.action-badge {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: #e67e22;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.arrow-icon {
+    color: #e67e22;
+    transition: transform 0.3s ease;
+    opacity: 0.9;
+}
+
+.quick-action-card:hover .arrow-icon {
+    transform: translateX(5px);
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 25px;
+    margin-bottom: 25px;
+}
+
+@media (max-width: 992px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Dashboard Cards */
+.dashboard-card {
+    background: white;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    margin-bottom: 25px;
+    transition: all 0.3s ease;
+}
+
+.dashboard-card:hover {
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-title i {
+    color: #e67e22;
+    font-size: 1.5rem;
+}
+
+.header-title h2 {
+    margin: 0;
+    color: #2c3e50;
+    font-size: 1.3rem;
+}
+
+.view-all-link {
+    color: #e67e22;
+    text-decoration: none;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s;
+}
+
+.view-all-link:hover {
+    color: #2c3e50;
+    gap: 12px;
+}
+
+/* Announcements List */
+.announcements-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.announcement-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-left: 4px solid transparent;
+}
+
+.announcement-item:hover {
+    background: #fff;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border-left-color: #e67e22;
+    transform: translateX(5px);
+}
+
+.announcement-icon {
+    width: 45px;
+    height: 45px;
+    background: linear-gradient(135deg, #2c3e50, #e67e22);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    flex-shrink: 0;
+}
+
+.announcement-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+}
+
+.announcement-header h4 {
+    color: #2c3e50;
+    font-size: 1rem;
+}
+
+.important-badge {
+    background: #e74c3c;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
+.announcement-content {
+    flex: 1;
+}
+
+.announcement-content p {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 5px;
+}
+
+.announcement-meta {
+    display: flex;
+    gap: 15px;
+    color: #999;
+    font-size: 0.8rem;
+}
+
+.announcement-meta i {
+    margin-right: 5px;
+}
+
+/* Officials Preview */
+.officials-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+}
+
+.official-preview-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    transition: all 0.3s;
+}
+
+.official-preview-card:hover {
+    background: #fff;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.official-preview-image {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid #e67e22;
+    flex-shrink: 0;
+}
+
+.official-preview-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.official-preview-info h4 {
+    font-size: 0.9rem;
+    margin-bottom: 3px;
+    color: #2c3e50;
+}
+
+.official-preview-info p {
+    font-size: 0.75rem;
+    color: #666;
+    margin: 0;
+}
+
+/* Events List */
+.events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.event-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    transition: all 0.3s;
+}
+
+.event-item:hover {
+    background: #fff;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+}
+
+.event-date {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #2c3e50, #e67e22);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    flex-shrink: 0;
+}
+
+.event-day {
+    font-size: 1.2rem;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.event-month {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+}
+
+.event-info {
+    flex: 1;
+}
+
+.event-info h4 {
+    margin-bottom: 5px;
+    color: #2c3e50;
+    font-size: 0.95rem;
+}
+
+.event-info p {
+    color: #666;
+    font-size: 0.8rem;
+    margin: 0;
+}
+
+.event-info p i {
+    color: #e67e22;
+    margin-right: 5px;
+}
+
+.event-time {
+    color: #999;
+    font-size: 0.8rem;
+    padding: 4px 8px;
+    background: #f0f0f0;
+    border-radius: 12px;
+}
+
+/* Profile Summary Card */
+.profile-summary-card {
+    background: linear-gradient(135deg, #2c3e50, #34495e);
+    color: white;
+    position: relative;
+    overflow: hidden;
+}
+
+.profile-summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 150px;
+    height: 150px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    transform: translate(50px, -50px);
+}
+
+.profile-header {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+.profile-avatar-large {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid #e67e22;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    position: relative;
+    flex-shrink: 0;
+}
+
+.profile-avatar-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-edit {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 30px;
+    height: 30px;
+    background: #e67e22;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 2px solid white;
+    transition: all 0.3s;
+}
+
+.avatar-edit:hover {
+    transform: scale(1.1);
+    background: #2c3e50;
+}
+
+.profile-info {
+    flex: 1;
+}
+
+.profile-info h3 {
+    margin-bottom: 5px;
+    font-size: 1.3rem;
+}
+
+.profile-username {
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 15px;
+}
+
+.profile-stats-mini {
+    display: flex;
+    gap: 20px;
+}
+
+.mini-stat {
+    text-align: center;
+}
+
+.mini-stat-value {
+    display: block;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #f1c40f;
+}
+
+.mini-stat-label {
+    font-size: 0.7rem;
+    opacity: 0.8;
+}
+
+.profile-details {
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+.detail-item {
+    display: flex;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.detail-item i {
+    width: 20px;
+    color: #e67e22;
+    margin-top: 3px;
+}
+
+.detail-content {
+    flex: 1;
+}
+
+.detail-label {
+    display: block;
+    font-size: 0.7rem;
+    opacity: 0.7;
+    margin-bottom: 2px;
+}
+
+.detail-value {
+    font-size: 0.95rem;
+}
+
+.profile-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.edit-profile-btn, .change-password-btn {
+    padding: 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    color: white;
+    text-align: center;
+    transition: all 0.3s;
+    font-size: 0.9rem;
+}
+
+.edit-profile-btn {
+    background: #e67e22;
+}
+
+.change-password-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.edit-profile-btn:hover {
+    background: #d35400;
+    transform: translateY(-2px);
+}
+
+.change-password-btn:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateY(-2px);
+}
+
+/* Stats Card */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.stat-item {
+    text-align: center;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    transition: all 0.3s;
+}
+
+.stat-item:hover {
+    background: #fff;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.stat-value {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: #e67e22;
+    margin-bottom: 5px;
+}
+
+.stat-label {
+    color: #666;
+    font-size: 0.8rem;
+    margin-bottom: 5px;
+}
+
+.stat-trend {
+    font-size: 0.7rem;
+}
+
+.stat-trend.up {
+    color: #27ae60;
+}
+
+.stat-trend.neutral {
+    color: #999;
+}
+
+/* Services Quick List */
+.services-quick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.service-quick-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.service-quick-item:hover {
+    background: #fff;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transform: translateX(5px);
+}
+
+.service-quick-icon {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #27ae60, #229954);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    flex-shrink: 0;
+}
+
+.service-quick-info {
+    flex: 1;
+}
+
+.service-quick-info h4 {
+    margin-bottom: 3px;
+    color: #2c3e50;
+    font-size: 0.9rem;
+}
+
+.service-quick-info p {
+    color: #666;
+    font-size: 0.8rem;
+    margin: 0;
+}
+
+/* Quick Links */
+.quick-links-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.quick-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #2c3e50;
+    transition: all 0.3s;
+}
+
+.quick-link:hover {
+    background: #fff;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.quick-link i {
+    font-size: 1.5rem;
+    color: #e67e22;
+    margin-bottom: 8px;
+}
+
+.quick-link span {
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* Messages Preview */
+.messages-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.message-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-left: 4px solid transparent;
+}
+
+.message-preview-item.unread {
+    background: #fff9f0;
+    border-left-color: #e67e22;
+}
+
+.message-preview-item:hover {
+    background: #fff;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transform: translateX(5px);
+}
+
+.message-icon {
+    width: 45px;
+    height: 45px;
+    background: linear-gradient(135deg, #9b59b6, #8e44ad);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    flex-shrink: 0;
+}
+
+.message-content {
+    flex: 1;
+}
+
+.message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.message-header h4 {
+    color: #2c3e50;
+    font-size: 1rem;
+    margin: 0;
+}
+
+.message-date {
+    color: #999;
+    font-size: 0.8rem;
+}
+
+.message-content p {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 5px;
+}
+
+.message-footer {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.message-status {
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+.message-status.read {
+    background: #d4edda;
+    color: #155724;
+}
+
+.message-status.unread {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.message-replies {
+    font-size: 0.7rem;
+    color: #666;
+}
+
+.message-replies i {
+    color: #e67e22;
+    margin-right: 3px;
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #999;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-state p {
+    margin-bottom: 20px;
+}
+
+.empty-state .btn {
+    display: inline-block;
+    padding: 10px 20px;
+    background: #e67e22;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: all 0.3s;
+}
+
+.empty-state .btn:hover {
+    background: #2c3e50;
+    transform: translateY(-2px);
+}
+
+/* Help Section */
+.help-section {
+    margin-top: 30px;
+}
+
+.help-card {
+    background: linear-gradient(135deg, #f8f9fa, #fff);
+    border-radius: 15px;
+    padding: 20px 30px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border: 2px solid #e67e22;
+    box-shadow: 0 5px 20px rgba(230,126,34,0.1);
+}
+
+.help-card i {
+    font-size: 2.5rem;
+    color: #e67e22;
+}
+
+.help-content {
+    flex: 1;
+}
+
+.help-content h4 {
+    color: #2c3e50;
+    margin-bottom: 5px;
+}
+
+.help-content p {
+    color: #666;
+    margin: 0;
+}
+
+.btn-help {
+    padding: 12px 25px;
+    background: #e67e22;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: all 0.3s;
+}
+
+.btn-help:hover {
+    background: #2c3e50;
+    transform: translateY(-2px);
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+    .quick-action-card,
+    .quick-action-card.tertiary {
+        grid-column: span 6;
+    }
+
+    .quick-action-card.priority {
+        grid-column: span 12;
+    }
+}
+
+@media (max-width: 768px) {
+    .welcome-content {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .welcome-text h1 {
+        font-size: 2rem;
+    }
+    
+    .user-badges {
+        justify-content: center;
+    }
+    
+    .welcome-stats {
+        justify-content: center;
+    }
+    
+    .features-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .features-manage-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .quick-actions-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .quick-action-card,
+    .quick-action-card.priority,
+    .quick-action-card.tertiary {
+        grid-column: span 1;
+    }
+    
+    .profile-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    
+    .profile-stats-mini {
+        justify-content: center;
+    }
+    
+    .profile-actions {
+        grid-template-columns: 1fr;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .quick-links-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .message-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .help-card {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .btn-help {
+        width: 100%;
+    }
+}
+</style>
+
+<%- include('../partials/footer') %>

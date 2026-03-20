@@ -1,0 +1,62 @@
+<%- include('../partials/admin-header', { currentPage: 'admin-announcements', user: user }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <div class="head-row">
+      <h1>Manage Announcements</h1>
+      <a class="btn btn-primary" href="/admin/announcements/new">Create Announcement</a>
+    </div>
+
+    <% if (typeof success !== 'undefined' && success) { %><div class="alert success"><%= success %></div><% } %>
+    <% if (typeof error !== 'undefined' && error) { %><div class="alert error"><%= error %></div><% } %>
+
+    <div class="table-wrap card">
+      <table>
+        <thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>
+          <% if (!announcements || announcements.length === 0) { %>
+            <tr><td colspan="4" class="empty">No announcements.</td></tr>
+          <% } %>
+          <% (announcements || []).forEach(ann => { %>
+            <tr>
+              <td>
+                <strong><%= ann.title %></strong>
+                <div><small><%= (ann.content || '').substring(0, 80) %>...</small></div>
+              </td>
+              <td><%= ann.category || 'general' %></td>
+              <td><%= new Date(ann.date || ann.createdAt).toLocaleDateString() %></td>
+              <td class="actions">
+                <a class="btn btn-light" href="/admin/announcements/edit/<%= ann._id %>">Edit</a>
+                <form action="/admin/announcements/delete/<%= ann._id %>" method="POST" onsubmit="return confirm('Delete this announcement?')">
+                  <button class="btn btn-danger" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0}
+.head-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #e4e8ef;border-radius:12px;padding:14px}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{padding:10px;border-bottom:1px solid #eef1f5;text-align:left}
+th{background:#2c3e50;color:#fff}
+.actions{display:flex;gap:8px;align-items:center}
+.alert{padding:10px;border-radius:8px;margin-bottom:10px}
+.alert.success{background:#d7f7df;color:#196b2e}
+.alert.error{background:#ffe1e1;color:#8a1d1d}
+.btn{border:none;border-radius:8px;padding:8px 12px;text-decoration:none;display:inline-block;cursor:pointer}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+.btn-danger{background:#d83a3a;color:#fff}
+.empty{text-align:center;color:#777}
+</style>
+
+<%- include('../partials/admin-footer') %>
+

@@ -1,0 +1,111 @@
+<%- include('../../partials/admin-header', { currentPage: 'super-users', user: sessionUser }) %>
+
+<section class="admin-page">
+  <div class="container">
+    <h1>Edit User</h1>
+    <p class="muted">Update account information, role, and activation status.</p>
+
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form action="/admin/super/users/edit/<%= targetUser._id %>" method="POST" enctype="multipart/form-data" class="form-grid">
+      <label>Username
+        <input type="text" name="username" value="<%= targetUser.username %>" required>
+      </label>
+      <label>Email
+        <input type="email" name="email" value="<%= targetUser.email %>" required>
+      </label>
+      <label>Full Name
+        <input type="text" name="fullName" value="<%= targetUser.fullName %>" required>
+      </label>
+      <label>Role
+        <select name="role" required>
+          <option value="user" <%= targetUser.role === 'user' ? 'selected' : '' %>>Public User</option>
+          <option value="admin" <%= targetUser.role === 'admin' ? 'selected' : '' %>>Admin User</option>
+          <option value="treasurer" <%= targetUser.role === 'treasurer' ? 'selected' : '' %>>Treasurer</option>
+          <option value="assistant-treasurer" <%= targetUser.role === 'assistant-treasurer' ? 'selected' : '' %>>Assistant Treasurer</option>
+          <option value="secretary" <%= targetUser.role === 'secretary' ? 'selected' : '' %>>Secretary</option>
+          <option value="assistant-secretary" <%= targetUser.role === 'assistant-secretary' ? 'selected' : '' %>>Assistant Secretary</option>
+          <option value="super-admin" <%= targetUser.role === 'super-admin' ? 'selected' : '' %>>Super Admin</option>
+        </select>
+      </label>
+      <label>Contact Number
+        <input type="text" name="contactNumber" value="<%= targetUser.contactNumber || '' %>">
+      </label>
+      <label>Status
+        <div class="toggle-wrap">
+          <input type="checkbox" id="isActive" name="isActive" <%= targetUser.isActive ? 'checked' : '' %>>
+          <label for="isActive">Active account</label>
+        </div>
+      </label>
+      <label>Password (Optional)
+        <input type="password" name="newPassword" id="newPassword" placeholder="Set new password (min 8 chars)">
+        <small class="field-note">Leave blank to keep the current password. If you set a new password here, the user will be required to change it on next login.</small>
+      </label>
+      <label>Confirm New Password
+        <input type="password" name="confirmPassword" id="confirmPassword" placeholder="Confirm new password">
+      </label>
+      <label class="full show-wrap">
+        <input type="checkbox" id="showPasswords">
+        <span>Show entered passwords</span>
+      </label>
+      <label class="full">Address
+        <input type="text" name="address" value="<%= targetUser.address || '' %>">
+      </label>
+      <label class="full">Profile Image
+        <input type="file" name="profileImage" accept="image/*">
+      </label>
+      <div class="preview full">
+        <img src="/uploads/<%= targetUser.profileImage || 'default-user.jpg' %>" alt="preview">
+      </div>
+      <div class="full actions">
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+        <a href="/admin/super/users/view/<%= targetUser._id %>" class="btn btn-light">View</a>
+        <a href="/admin/super/users" class="btn btn-light">Back</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<style>
+.admin-page{background:#f5f7fb;min-height:100vh;padding:24px 0 32px}
+.muted{color:#666}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#fff;border:1px solid #e5e8ef;padding:16px;border-radius:12px}
+.form-grid label{display:flex;flex-direction:column;gap:6px;font-weight:600;color:#2c3e50;min-width:0}
+.form-grid input,.form-grid select{padding:10px;border:1px solid #cfd5df;border-radius:8px;font-weight:400;width:100%}
+.full{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.preview img{width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #e67e22}
+.toggle-wrap{display:flex;gap:8px;align-items:center;padding:8px 0;font-weight:400}
+.field-note{font-size:.8rem;color:#66788e;font-weight:400}
+.show-wrap{display:flex !important;flex-direction:row !important;align-items:center;gap:8px;font-weight:500 !important}
+.alert-error{background:#ffe1e1;color:#8a1d1d;padding:10px 12px;border-radius:8px;margin-bottom:10px}
+.btn{border:none;border-radius:8px;padding:10px 14px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn-primary{background:#e67e22;color:#fff}
+.btn-light{background:#eef1f5;color:#243041}
+@media (max-width:860px){.form-grid{grid-template-columns:1fr}}
+@media (max-width:700px){
+  .admin-page{padding:16px 0 28px}
+  .form-grid{padding:14px}
+  .actions .btn{flex:1 1 100%}
+}
+</style>
+
+<script>
+const showPasswords = document.getElementById('showPasswords');
+const newPassword = document.getElementById('newPassword');
+const confirmPassword = document.getElementById('confirmPassword');
+
+if (showPasswords && newPassword && confirmPassword) {
+  showPasswords.addEventListener('change', () => {
+    const type = showPasswords.checked ? 'text' : 'password';
+    newPassword.type = type;
+    confirmPassword.type = type;
+  });
+}
+</script>
+
+<%- include('../../partials/admin-footer') %>
+
+

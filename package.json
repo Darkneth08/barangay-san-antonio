@@ -1,0 +1,42 @@
+{
+  "name": "barangay-san-antonio",
+  "version": "1.0.0",
+  "description": "Barangay San Antonio Website",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "workspace:start": "node scripts/startWorkspace.js",
+    "workspace:start:clear": "node scripts/startWorkspace.js --clear",
+    "mobile:start": "node scripts/startExpo.js",
+    "mobile:start:clear": "node scripts/startExpo.js --clear",
+    "mobile:android": "npm --prefix mobile-app run android",
+    "mobile:ios": "npm --prefix mobile-app run ios",
+    "mobile:web": "npm --prefix mobile-app run web",
+    "mobile:install": "npm --prefix mobile-app install",
+    "create-admin": "node scripts/createAdmin.js",
+    "create-super-admin": "node scripts/createSuperAdmin.js",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "config:check": "node scripts/checkConfig.js",
+    "treasury:python": "python scripts/python/treasury_report.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "connect-mongo": "^5.1.0",
+    "dotenv": "^16.3.1",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "js-yaml": "^4.1.1",
+    "mongoose": "^8.0.0",
+    "multer": "^1.4.5-lts.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^25.4.0",
+    "typescript": "^5.9.3"
+  }
+}

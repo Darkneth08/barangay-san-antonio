@@ -1,0 +1,658 @@
+<%- include('../partials/admin-header', { currentPage: 'super-dashboard', user: user }) %>
+<%
+  const formatTimeAgo = (value) => {
+    if (!value) return 'just now';
+    const diff = Date.now() - new Date(value).getTime();
+    if (Number.isNaN(diff) || diff < 0) return 'just now';
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+    const months = Math.floor(days / 30);
+    return `${months} month${months === 1 ? '' : 's'} ago`;
+  };
+
+  const statCards = [
+    { href: '/admin/super/users', icon: 'fa-users', tone: 'blue', label: 'Total Users', value: totalUsers || 0, meta: `${activeUsers || 0} active accounts` },
+    { href: '/admin/super/content', icon: 'fa-layer-group', tone: 'green', label: 'Content Records', value: contentCount || 0, meta: `${announcements || 0} announcements, ${services || 0} services` },
+    { href: '/admin/super/contacts', icon: 'fa-envelope-open-text', tone: 'orange', label: 'Resident Messages', value: contacts || 0, meta: `${unreadContacts || 0} unread inbox items` },
+    { href: '/admin/super/bookings', icon: 'fa-calendar-check', tone: 'teal', label: 'Pending Bookings', value: pendingBookings || 0, meta: 'Requests awaiting action' },
+    { href: '/admin/super/whereabouts', icon: 'fa-location-dot', tone: 'indigo', label: 'Whereabouts Records', value: whereaboutsCount || 0, meta: 'Live field tracking records' },
+    { href: '/admin/super/modules', icon: 'fa-table-cells-large', tone: 'slate', label: 'Workspace Modules', value: 'All', meta: 'Open the complete module center' }
+  ];
+
+  const quickActions = [
+    { href: '/admin/super/users/create', icon: 'fa-user-plus', label: 'Create User', desc: 'Add a new resident or staff account.' },
+    { href: '/admin/super/announcements/create', icon: 'fa-bullhorn', label: 'Post Update', desc: 'Publish a new public announcement.' },
+    { href: '/admin/super/bookings', icon: 'fa-calendar-days', label: 'Review Bookings', desc: 'Process pending vehicle and gym requests.' },
+    { href: '/admin/super/contacts', icon: 'fa-inbox', label: 'Open Inbox', desc: 'Respond to resident concerns and inquiries.' },
+    { href: '/admin/super/security', icon: 'fa-shield-halved', label: 'Security Center', desc: 'Review policies and access controls.' },
+    { href: '/admin/super/modules', icon: 'fa-table-cells-large', label: 'All Modules', desc: 'Open every Super Admin tool in one place.' }
+  ];
+
+  const alertItems = Array.isArray(alerts) ? alerts : [];
+  const activityItems = Array.isArray(recentActivity) ? recentActivity : [];
+  const recentUserItems = Array.isArray(recentUsers) ? recentUsers : [];
+%>
+
+<section class="super-dashboard-compact">
+  <div class="container">
+    <div class="hero-shell">
+      <div class="hero-copy">
+        <span class="eyebrow">Super Admin Command Center</span>
+        <h1>Operational dashboard for oversight, alerts, and immediate actions.</h1>
+        <p>Use this page for fast supervision. Detailed management tools now live in a separate module center to keep the dashboard tighter and easier to scan.</p>
+        <div class="hero-actions">
+          <a href="/admin/super/modules" class="hero-btn primary"><i class="fas fa-table-cells-large"></i> Open All Modules</a>
+          <a href="/admin/super/settings" class="hero-btn secondary"><i class="fas fa-sliders"></i> System Settings</a>
+        </div>
+      </div>
+      <div class="hero-meta-card">
+        <div class="meta-pill"><i class="fas fa-user-shield"></i> Super Admin: <strong><%= user ? user.fullName : 'Administrator' %></strong></div>
+        <div class="meta-pill"><i class="fas fa-clock"></i> Last Login: <strong><%= user && user.lastLogin ? new Date(user.lastLogin).toLocaleString() : 'First login' %></strong></div>
+        <div class="meta-pill"><i class="fas fa-heart-pulse"></i> Status: <strong><%= alertItems.some((item) => item.tone === 'danger') ? 'Needs attention' : 'Stable' %></strong></div>
+        <div class="meta-pill"><i class="fas fa-database"></i> Last Backup: <strong><%= lastBackup ? formatTimeAgo(lastBackup.createdAt || lastBackup.date) : 'Not recorded' %></strong></div>
+      </div>
+    </div>
+
+    <div class="stats-grid compact">
+      <% statCards.forEach((card) => { %>
+        <a href="<%= card.href %>" class="stat-card <%= card.tone %>">
+          <span class="stat-icon"><i class="fas <%= card.icon %>"></i></span>
+          <div class="stat-copy">
+            <span class="stat-label"><%= card.label %></span>
+            <strong class="stat-value"><%= card.value %></strong>
+            <span class="stat-meta"><%= card.meta %></span>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+
+    <div class="overview-grid">
+      <article class="panel panel-alerts">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Alerts</span>
+            <h2>System and operations watchlist</h2>
+          </div>
+        </div>
+        <div class="alert-stack">
+          <% alertItems.forEach((item) => { %>
+            <div class="alert-card <%= item.tone %>">
+              <span class="alert-icon"><i class="fas <%= item.icon %>"></i></span>
+              <div>
+                <strong><%= item.title %></strong>
+                <p><%= item.detail %></p>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </article>
+
+      <article class="panel panel-actions">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Quick Actions</span>
+            <h2>Most-used administrator tasks</h2>
+          </div>
+        </div>
+        <div class="action-list">
+          <% quickActions.forEach((item) => { %>
+            <a href="<%= item.href %>" class="quick-link">
+              <span class="quick-icon"><i class="fas <%= item.icon %>"></i></span>
+              <span class="quick-copy">
+                <strong><%= item.label %></strong>
+                <small><%= item.desc %></small>
+              </span>
+              <i class="fas fa-arrow-right"></i>
+            </a>
+          <% }) %>
+        </div>
+      </article>
+    </div>
+
+    <div class="insights-grid">
+      <article class="panel panel-activity wide">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Recent Activity</span>
+            <h2>Latest audit and administrative actions</h2>
+          </div>
+          <a href="/admin/super/logs" class="panel-link">Open Logs</a>
+        </div>
+
+        <% if (activityItems.length > 0) { %>
+          <div class="timeline-list">
+            <% activityItems.forEach((item) => { %>
+              <div class="timeline-item">
+                <span class="timeline-dot <%= item.status === 'failed' ? 'failed' : 'ok' %>"></span>
+                <div class="timeline-copy">
+                  <strong><%= item.action %></strong>
+                  <p><%= item.actorName || 'System' %> in <%= item.module %><% if (item.targetType) { %> &middot; <%= item.targetType %><% } %></p>
+                </div>
+                <small><%= formatTimeAgo(item.createdAt) %></small>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state">No recent audit activity recorded yet.</div>
+        <% } %>
+      </article>
+
+      <article class="panel panel-users">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Recent Users</span>
+            <h2>Newest accounts</h2>
+          </div>
+          <a href="/admin/super/users" class="panel-link">Manage Users</a>
+        </div>
+
+        <% if (recentUserItems.length > 0) { %>
+          <div class="user-list">
+            <% recentUserItems.forEach((account) => { %>
+              <a href="/admin/super/users/view/<%= account._id %>" class="user-row">
+                <img src="/uploads/<%= account.profileImage || 'default-user.jpg' %>" alt="<%= account.fullName %>">
+                <span class="user-copy">
+                  <strong><%= account.fullName %></strong>
+                  <small><%= account.role %> &middot; joined <%= new Date(account.createdAt).toLocaleDateString() %></small>
+                </span>
+                <i class="fas fa-chevron-right"></i>
+              </a>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state">No recent user accounts yet.</div>
+        <% } %>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.super-dashboard-compact {
+  --ink-strong: #10283e;
+  --ink-soft: #35506a;
+  --ink-muted: #5e758c;
+  --glass: rgba(255, 255, 255, 0.74);
+  --glass-strong: rgba(255, 255, 255, 0.88);
+  --border: rgba(255, 255, 255, 0.54);
+  --shadow: 0 14px 32px rgba(17, 36, 55, 0.14);
+  min-height: 100vh;
+  padding: 18px 0 38px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #d9e8fb, #f9dcc1, #f0ebd3, #d2efe9, #d9d9fb);
+  background-size: 260% 260%;
+  animation: adminBgFlow 18s ease infinite;
+}
+
+.super-dashboard-compact::before,
+.super-dashboard-compact::after {
+  content: "";
+  position: fixed;
+  inset: -16%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.super-dashboard-compact::before {
+  background:
+    radial-gradient(circle at 16% 24%, rgba(255, 130, 71, 0.24), transparent 30%),
+    radial-gradient(circle at 83% 20%, rgba(22, 171, 165, 0.22), transparent 32%),
+    radial-gradient(circle at 52% 84%, rgba(92, 126, 242, 0.20), transparent 30%);
+  animation: adminFloatOne 22s ease-in-out infinite;
+}
+
+.super-dashboard-compact::after {
+  background:
+    radial-gradient(circle at 72% 70%, rgba(13, 100, 169, 0.16), transparent 28%),
+    radial-gradient(circle at 28% 76%, rgba(231, 157, 53, 0.18), transparent 28%);
+  animation: adminFloatTwo 28s ease-in-out infinite;
+}
+
+.super-dashboard-compact > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-shell,
+.panel,
+.stat-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow);
+}
+
+.hero-shell {
+  border-radius: 22px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.95fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.eyebrow,
+.panel-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(16, 40, 62, 0.08);
+  color: #30506f;
+  font-size: 0.73rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-copy h1 {
+  margin: 10px 0;
+  font-size: clamp(1.8rem, 2.6vw, 2.6rem);
+  line-height: 1.06;
+  color: var(--ink-strong);
+}
+
+.hero-copy p {
+  margin: 0;
+  max-width: 66ch;
+  color: var(--ink-soft);
+  font-size: 0.97rem;
+  line-height: 1.6;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 800;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.hero-btn.primary {
+  background: linear-gradient(135deg, #f39c12, #e67e22);
+  color: #fff;
+  box-shadow: 0 16px 28px rgba(230, 126, 34, 0.22);
+}
+
+.hero-btn.secondary {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-strong);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+}
+
+.hero-btn:hover,
+.stat-card:hover,
+.quick-link:hover,
+.user-row:hover {
+  transform: translateY(-3px);
+}
+
+.hero-meta-card {
+  border-radius: 18px;
+  padding: 16px;
+  background: linear-gradient(155deg, rgba(18, 39, 60, 0.90), rgba(40, 83, 117, 0.82));
+  color: #eef7ff;
+  display: grid;
+  gap: 10px;
+}
+
+.meta-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.89rem;
+  line-height: 1.4;
+}
+
+.meta-pill i,
+.hero-meta-card strong {
+  color: #ffd389;
+}
+
+.stats-grid.compact {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat-card {
+  border-radius: 16px;
+  padding: 14px;
+  text-decoration: none;
+  color: var(--ink-strong);
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.stat-card:hover,
+.quick-link:hover,
+.user-row:hover,
+.panel-link:hover {
+  box-shadow: 0 20px 40px rgba(18, 38, 58, 0.18);
+}
+
+.stat-card .stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.stat-card.blue .stat-icon { background: linear-gradient(135deg, #2d8fe3, #1a669f); }
+.stat-card.green .stat-icon { background: linear-gradient(135deg, #26a86f, #1f7e55); }
+.stat-card.orange .stat-icon { background: linear-gradient(135deg, #f3a329, #d87914); }
+.stat-card.teal .stat-icon { background: linear-gradient(135deg, #13b7b7, #0f7d7d); }
+.stat-card.indigo .stat-icon { background: linear-gradient(135deg, #6c6ff2, #4853c0); }
+.stat-card.slate .stat-icon { background: linear-gradient(135deg, #42566d, #24374b); }
+
+.stat-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.stat-label {
+  font-size: 0.81rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.stat-value {
+  font-size: 1.34rem;
+  line-height: 1;
+  color: var(--ink-strong);
+}
+
+.stat-meta {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.overview-grid,
+.insights-grid {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.overview-grid {
+  grid-template-columns: 1.1fr 1fr;
+}
+
+.insights-grid {
+  grid-template-columns: 1.35fr 1fr;
+}
+
+.panel {
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panel-head h2 {
+  margin: 8px 0 0;
+  color: var(--ink-strong);
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 0.88rem;
+  color: #9f540e;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.alert-stack,
+.action-list,
+.timeline-list,
+.user-list {
+  display: grid;
+  gap: 10px;
+}
+
+.alert-card,
+.quick-link,
+.timeline-item,
+.user-row,
+.empty-state {
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+}
+
+.alert-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.alert-icon,
+.quick-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+.alert-card.success .alert-icon { background: linear-gradient(135deg, #2ca864, #1e7f49); }
+.alert-card.info .alert-icon { background: linear-gradient(135deg, #2899de, #1b6aa1); }
+.alert-card.warning .alert-icon { background: linear-gradient(135deg, #f4ad33, #d78411); }
+.alert-card.danger .alert-icon { background: linear-gradient(135deg, #e45b4c, #b83d30); }
+
+.alert-card strong,
+.quick-copy strong,
+.timeline-copy strong,
+.user-copy strong {
+  display: block;
+  color: var(--ink-strong);
+  margin-bottom: 4px;
+}
+
+.alert-card p,
+.quick-copy small,
+.timeline-copy p,
+.user-copy small,
+.empty-state {
+  margin: 0;
+  color: var(--ink-soft);
+  line-height: 1.45;
+  font-size: 0.9rem;
+}
+
+.quick-link,
+.user-row,
+.timeline-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.quick-icon {
+  background: linear-gradient(135deg, #f39c12, #d86911);
+}
+
+.quick-copy,
+.timeline-copy,
+.user-copy {
+  flex: 1;
+}
+
+.quick-link i:last-child,
+.user-row i:last-child {
+  color: var(--ink-muted);
+}
+
+.timeline-item {
+  align-items: center;
+}
+
+.timeline-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #21a15c;
+  box-shadow: 0 0 0 5px rgba(33, 161, 92, 0.12);
+}
+
+.timeline-dot.failed {
+  background: #d94e3e;
+  box-shadow: 0 0 0 5px rgba(217, 78, 62, 0.12);
+}
+
+.timeline-item small {
+  color: var(--ink-muted);
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+
+.user-row img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+}
+
+.empty-state {
+  text-align: center;
+}
+
+@keyframes adminBgFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes adminFloatOne {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-2%, 2%) scale(1.04); }
+}
+
+@keyframes adminFloatTwo {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(2%, -2%) scale(1.05); }
+}
+
+@media (max-width: 1280px) {
+  .stats-grid.compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .hero-shell,
+  .overview-grid,
+  .insights-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .super-dashboard-compact {
+    padding: 16px 0 30px;
+  }
+
+  .hero-shell,
+  .panel {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .stats-grid.compact {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-head {
+    flex-direction: column;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .hero-btn,
+  .panel-link {
+    justify-content: center;
+  }
+
+  .timeline-item,
+  .user-row,
+  .quick-link {
+    align-items: flex-start;
+  }
+
+  .timeline-item small {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .super-dashboard-compact,
+  .super-dashboard-compact::before,
+  .super-dashboard-compact::after {
+    animation: none;
+  }
+
+  .hero-btn,
+  .stat-card,
+  .quick-link,
+  .user-row,
+  .panel-link {
+    transition: none;
+  }
+}
+</style>
+
+<%- include('../partials/admin-footer') %>
