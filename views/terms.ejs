@@ -1,4 +1,44 @@
-﻿<%- include('partials/header', { currentPage: 'terms', user: user }) %>
-<section class="page-section"><div class="container"><h1>Terms of Service</h1><p>By using this website, you agree to provide accurate information and use the platform only for lawful community transactions.</p><p>Barangay administration may update these terms as needed for policy compliance and service improvement.</p></div></section>
-<style>.page-section{background:#f5f7fb;min-height:100vh;padding:24px 0}</style>
+<%- include('partials/header', { currentPage: 'terms', user: user }) %>
+<section class="page-section legal-page">
+  <div class="container legal-shell">
+    <div class="legal-card">
+      <span class="legal-eyebrow">Legal</span>
+      <h1>Terms of Service</h1>
+      <p class="legal-lead">By using the Barangay San Antonio website or mobile application, you agree to use the platform only for lawful barangay-related transactions and to provide truthful, complete, and current information.</p>
+
+      <h2>Authorized Use</h2>
+      <ul>
+        <li>Submit only accurate resident, booking, request, and complaint information</li>
+        <li>Use the system only for legitimate barangay transactions</li>
+        <li>Do not attempt to access restricted staff or administrative functions without authorization</li>
+      </ul>
+
+      <h2>Account Responsibility</h2>
+      <p>You are responsible for maintaining the confidentiality of your credentials and for the activities performed under your account.</p>
+
+      <h2>Service Availability</h2>
+      <p>Barangay services, schedules, and processing times may change based on policy, operational capacity, public safety conditions, or maintenance activities.</p>
+
+      <h2>Approvals and Requests</h2>
+      <p>Submitting a request, booking, or complaint does not guarantee approval. Barangay personnel may review, approve, reject, return, or request additional supporting information as needed.</p>
+
+      <h2>Prohibited Actions</h2>
+      <ul>
+        <li>Submitting false, misleading, or fraudulent information</li>
+        <li>Uploading unlawful, abusive, or malicious content</li>
+        <li>Attempting to disrupt, scrape, or compromise the system</li>
+      </ul>
+
+      <h2>Changes to the Platform</h2>
+      <p>The barangay may update these terms, system features, workflows, or policies to improve public service, security, and compliance.</p>
+
+      <h2>Contact</h2>
+      <p>If you have questions about these terms, use the official barangay contact channels available on the website.</p>
+
+      <p class="legal-meta">Last updated: March 20, 2026</p>
+    </div>
+  </div>
+</section>
+<style>
+.page-section.legal-page{background:#eef4fb;min-height:100vh;padding:48px 0 72px}.legal-shell{max-width:980px}.legal-card{background:#fff;border:1px solid rgba(33,56,82,.08);border-radius:28px;padding:40px;box-shadow:0 18px 46px rgba(28,44,70,.08)}.legal-eyebrow{display:inline-flex;padding:7px 12px;border-radius:999px;background:#fff3e4;color:#a15d00;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}.legal-card h1{font-size:2.4rem;margin:16px 0 12px;color:#17324f}.legal-card h2{font-size:1.25rem;margin:28px 0 10px;color:#17324f}.legal-card p,.legal-card li{font-size:1rem;line-height:1.8;color:#4c6480}.legal-card ul{padding-left:22px}.legal-lead{font-size:1.08rem;color:#33506f}.legal-meta{margin-top:24px;font-size:.92rem;color:#6c8198}@media (max-width:768px){.page-section.legal-page{padding:28px 0 52px}.legal-card{padding:26px;border-radius:20px}.legal-card h1{font-size:2rem}}</style>
 <%- include('partials/footer') %>

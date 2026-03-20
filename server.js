@@ -9,6 +9,7 @@ const SystemSetting = require('./models/SystemSetting');
 const { sharedWebsiteContentDefaults, adminPanelRoles } = require('./utils/appConfig');
 const { ensureDefaultUsers } = require('./utils/ensureDefaultUsers');
 const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
 
 const DEFAULT_SHARED_WEBSITE_CONTENT = sharedWebsiteContentDefaults;
 
@@ -61,18 +62,31 @@ mongoose.connect(process.env.MONGODB_URI)
   .catch((err) => console.log('MongoDB connection error:', err));
 
 // Middleware
+app.disable('x-powered-by');
+if (isProduction) {
+  app.set('trust proxy', 1);
+}
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Session configuration
-app.use(session({
-  secret: process.env.SESSION_SECRET,
+const sessionSecret = process.env.SESSION_SECRET || 'change-this-session-secret-in-production';
+const sessionCookieMaxAge = Number(process.env.SESSION_COOKIE_MAX_AGE_MS) || (1000 * 60 * 60 * 24);
+const sessionOptions = {
+  secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({ mongoUrl: process.env.MONGODB_URI }),
-  cookie: { maxAge: 1000 * 60 * 60 * 24 } // 1 day
-}));
+  cookie: {
+    maxAge: sessionCookieMaxAge,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: Boolean(isProduction)
+  }
+};
+
+app.use(session(sessionOptions));
 
 // Set EJS as view engine
 app.set('view engine', 'ejs');
@@ -142,6 +156,16 @@ const userRoutes = require('./routes/user');
 const authRoutes = require('./routes/auth'); // ADD THIS LINE
 const mobileApiRoutes = require('./routes/mobileApi');
 
+// Health check for containers / load balancers
+app.get('/healthz', (req, res) => {
+  res.status(200).json({
+    ok: true,
+    uptime: Math.round(process.uptime()),
+    env: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Use routes
 app.use('/', indexRoutes);
 app.use('/api/mobile', mobileApiRoutes);
@@ -185,3 +209,4 @@ app.listen(PORT, HOST, () => {
     console.log(`LAN access: ${lanAddresses.map((address) => `http://${address}:${PORT}`).join(', ')}`);
   }
 });
+

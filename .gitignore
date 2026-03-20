@@ -1,0 +1,26 @@
+# Root dependencies
+node_modules/
+mobile-app/node_modules/
+
+# Expo local state
+.expo/
+mobile-app/.expo/
+mobile-app/dist/
+
+# Environment files
+.env
+.env.local
+.env.production
+mobile-app/.env
+mobile-app/.env.local
+
+# OS / logs
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Store secrets
+mobile-app/store/google-play-service-account.json
+mobile-app/store/*.p8
+mobile-app/store/*.mobileprovision

@@ -25,10 +25,10 @@ const normalizeHost = (value) => {
     return '';
   }
 
-  const hostOnly = sanitized.split(':')[0].trim();
-  return hostOnly;
+  return sanitized.split(':')[0].trim();
 };
 
+const normalizeApiBaseUrl = (value) => String(value || '').trim().replace(/\/+$/, '');
 const extractHost = (value) => normalizeHost(value);
 
 const getWindowHost = () => (
@@ -39,6 +39,18 @@ const getWindowHost = () => (
     ? String(window.location.hostname || '').trim()
     : ''
 );
+
+const getConfiguredApiBaseUrl = () => {
+  const expoConfig = Constants.expoConfig || {};
+  const expoExtra = expoConfig.extra || {};
+  const candidate = String(
+    expoExtra.apiBaseUrl
+    || (typeof process !== 'undefined' && process.env ? process.env.EXPO_PUBLIC_API_BASE_URL : '')
+    || ''
+  ).trim();
+
+  return normalizeApiBaseUrl(candidate);
+};
 
 const collectRuntimeCandidates = () => {
   const expoConfig = Constants.expoConfig || {};
@@ -65,6 +77,7 @@ const collectRuntimeCandidates = () => {
 };
 
 const buildApiOrigin = (host) => `http://${host}:${API_PORT}${API_PATH}`;
+const CONFIGURED_API_BASE_URL = getConfiguredApiBaseUrl();
 
 export const API_HOST_CANDIDATES = Array.from(new Set([
   ...collectRuntimeCandidates(),
@@ -75,7 +88,10 @@ export const API_HOST_CANDIDATES = Array.from(new Set([
 ].map((host) => String(host || '').trim()).filter(Boolean)));
 
 export const API_HOST = API_HOST_CANDIDATES[0] || MANUAL_API_HOST;
-export const API_BASE_URL = buildApiOrigin(API_HOST);
-export const API_BASE_URLS = API_HOST_CANDIDATES.map(buildApiOrigin);
+export const API_BASE_URL = CONFIGURED_API_BASE_URL || buildApiOrigin(API_HOST);
+export const API_BASE_URLS = Array.from(new Set([
+  ...(CONFIGURED_API_BASE_URL ? [CONFIGURED_API_BASE_URL] : []),
+  ...API_HOST_CANDIDATES.map(buildApiOrigin)
+]));
 
 export const REQUEST_TIMEOUT_MS = 20000;

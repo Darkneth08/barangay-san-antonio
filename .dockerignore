@@ -1,0 +1,10 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+mobile-app/node_modules
+mobile-app/.expo
+mobile-app/dist
+public/uploads/profile-* 
+public/uploads/tmp*

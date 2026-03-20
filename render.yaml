@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: barangay-san-antonio-web
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: SESSION_SECRET
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: DEFAULT_SUPER_ADMIN_USERNAME
+        value: superadmin
+      - key: DEFAULT_SUPER_ADMIN_PASSWORD
+        sync: false
